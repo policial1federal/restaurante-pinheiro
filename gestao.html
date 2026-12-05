@@ -1062,7 +1062,12 @@ function sair(msg) {
   try { sessionStorage.removeItem(CHAVE_LOGIN); } catch (e) { /* nada */ }
   render(true);
 }
-ACT.sair = () => sair('');
+// Sair: encerra o login (também o do painel do site) e volta para o site do restaurante
+ACT.sair = () => {
+  credencial = ''; S.carregado = false;
+  try { sessionStorage.removeItem(CHAVE_LOGIN); } catch (e) { /* nada */ }
+  window.location.href = '/';
+};
 
 /* ================= RENDER ================= */
 let ultimaView = null;
