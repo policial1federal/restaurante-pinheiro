@@ -722,6 +722,13 @@
     .admin-fechar { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #444; background: none; font-size: 1.6rem; line-height: 1; cursor: pointer; }
     .admin-fechar:hover { border-color: var(--ouro); color: var(--ouro); }
     .admin-login { display: grid; gap: 14px; max-width: 380px; }
+    .admin-escolha { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .admin-opcao { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; border-radius: 16px; border: 2px solid var(--borda); background: var(--card-2, #232323); color: var(--texto); cursor: pointer; font: inherit; }
+    .admin-opcao strong { font-size: 1.15rem; }
+    .admin-opcao span { color: var(--texto-suave); font-size: .9rem; }
+    .admin-opcao:hover, .admin-opcao:focus-visible { border-color: var(--ouro); }
+    .admin-opcao.destaque { border-color: var(--ouro); background: rgba(245, 184, 0, .1); }
+    .btn-link-admin { background: none; border: 0; padding: 0; color: var(--ouro); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
     .admin-secao { border: 1px solid var(--borda); border-radius: 14px; margin-top: 12px; background: var(--card-2); }
     .admin-secao summary { cursor: pointer; padding: 14px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
     .admin-secao summary::-webkit-details-marker { display: none; }
@@ -2710,8 +2717,23 @@
         $('#admin-usuario').focus();
         return;
       }
+      if (modoAdmin === 'escolha') {
+        $('#admin-caixa').innerHTML = topo +
+          '<p class="passo-dica">O que você quer fazer agora?</p>' +
+          '<div class="admin-escolha">' +
+          '<button type="button" class="admin-opcao destaque" data-admin="gestao"><strong>Modo gestão</strong>' +
+          '<span>Pedidos do dia, cozinha, fiado (quem deve), clientes, empresas, lembretes no WhatsApp e o cardápio do dia.</span></button>' +
+          '<button type="button" class="admin-opcao" data-admin="editar-site"><strong>Editar o site</strong>' +
+          '<span>Cardápio da semana, preços, telefone, horário e foto principal.</span></button>' +
+          '</div>' +
+          '<div class="mont-nav" style="margin-top:16px"><button type="button" class="btn btn-secundario" data-admin="sair">Sair</button></div>';
+        const b = $('#admin-caixa [data-admin="gestao"]');
+        if (b) b.focus();
+        return;
+      }
       $('#admin-caixa').innerHTML = topo +
-        '<p class="passo-dica">Altere o que precisar e toque em <strong>Salvar alterações</strong>. Os clientes veem a mudança ao abrir o site.</p>' +
+        '<p class="passo-dica">Altere o que precisar e toque em <strong>Salvar alterações</strong>. Os clientes veem a mudança ao abrir o site. ' +
+        '<button type="button" class="btn-link-admin" data-admin="gestao">Ir para o modo gestão →</button></p>' +
         '<div id="admin-editor">' + editorAdmin() + '</div>' +
         '<div class="admin-acoes"><p class="erro" id="admin-msg" role="alert"></p><div class="mont-nav">' +
         '<button type="button" class="btn btn-secundario" data-admin="sair">Sair</button>' +
@@ -2724,6 +2746,27 @@
       $$('#admin-editor details').forEach((d, i) => { d.open = !!abertas[i]; });
     }
 
+    // Login vale para esta aba: a página de gestão (/gestao) usa o mesmo, sem pedir de novo
+    const CHAVE_GESTAO = 'pinheiro-gestao-login';
+    let modoAdmin = 'escolha'; // 'escolha' (gestão ou editar site) ou 'site'
+    function guardarLogin(credencial) {
+      try { if (credencial) sessionStorage.setItem(CHAVE_GESTAO, credencial); else sessionStorage.removeItem(CHAVE_GESTAO); } catch (e) { /* sem armazenamento */ }
+    }
+    function loginGuardado() {
+      try { return sessionStorage.getItem(CHAVE_GESTAO) || ''; } catch (e) { return ''; }
+    }
+    async function entrarComLoginGuardado() {
+      const credencial = loginGuardado();
+      if (!credencial) return false;
+      try {
+        const resposta = await fetch(API_URL + '/verificar', { headers: { Authorization: credencial } });
+        if (!resposta.ok) { guardarLogin(''); return false; }
+        senhaAdmin = credencial;
+        rascunho = copia(CONFIG);
+        return true;
+      } catch (e) { return false; }
+    }
+
     async function entrarAdmin(usuario, senha) {
       msgAdmin('Conferindo usuário e senha…');
       try {
@@ -2732,7 +2775,9 @@
         const resposta = await fetch(API_URL + '/verificar', { headers: { Authorization: credencial } });
         if (resposta.ok) {
           senhaAdmin = credencial;
+          guardarLogin(credencial);
           rascunho = copia(CONFIG);
+          modoAdmin = 'escolha';
           renderAdmin();
           return;
         }
@@ -2777,7 +2822,12 @@
 
     function configurarAdmin() {
       const painel = $('#admin');
-      const abrir = () => { painel.hidden = false; document.body.style.overflow = 'hidden'; renderAdmin(); };
+      const abrir = async () => {
+        painel.hidden = false; document.body.style.overflow = 'hidden';
+        // Já entrou nesta aba (por exemplo, veio da gestão)? Não pede a senha de novo.
+        if (!senhaAdmin && loginGuardado()) { $('#admin-caixa').innerHTML = '<p class="passo-dica">Entrando…</p>'; await entrarComLoginGuardado(); }
+        renderAdmin();
+      };
       const fechar = () => {
         if (senhaAdmin && $('#admin-editor')) lerFormulario(); // guarda o que foi digitado
         painel.hidden = true;
@@ -2808,7 +2858,9 @@
         if (!b) return;
         const acao = b.dataset.admin;
         if (acao === 'fechar') fechar();
-        else if (acao === 'sair') { senhaAdmin = ''; rascunho = null; fechar(); }
+        else if (acao === 'sair') { senhaAdmin = ''; rascunho = null; modoAdmin = 'escolha'; guardarLogin(''); fechar(); }
+        else if (acao === 'gestao') { guardarLogin(senhaAdmin); window.location.href = '/gestao'; }
+        else if (acao === 'editar-site') { modoAdmin = 'site'; renderAdmin(); }
         else if (acao === 'salvar') salvarAdmin(b);
         else if (acao === 'remover-foto') {
           lerFormulario();

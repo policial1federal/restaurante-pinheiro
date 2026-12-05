@@ -1068,7 +1068,7 @@ ACT.sair = () => sair('');
 let ultimaView = null;
 function telaLogin() {
   return '<div class="login"><form class="card" data-form="login" style="display:flex;flex-direction:column;gap:14px;max-width:380px;width:100%"><div class="brand" style="padding:0;color:var(--gold-ink)">Pinheiro</div><h1 style="font-size:22px">Gestão do restaurante</h1>' +
-    '<p style="margin:0;color:var(--muted);font-size:14px">Entre com o mesmo usuário e senha do painel do site.</p>' +
+    '<p style="margin:0;color:var(--muted);font-size:14px">Entre com o usuário e a senha de administrador do site.</p>' +
     '<div class="field"><label for="lg-usuario">Usuário</label><input id="lg-usuario" class="inp" autocomplete="username" autocapitalize="none" spellcheck="false"></div>' +
     '<div class="field"><label for="lg-senha">Senha</label><input id="lg-senha" class="inp" type="password" autocomplete="current-password"></div>' +
     (S.ui.erroLogin ? '<div class="alert bad" role="alert"><span>' + esc(S.ui.erroLogin) + '</span></div>' : '') +
@@ -1092,6 +1092,7 @@ function render(forceTop) {
   $('#side').innerHTML = '<div class="brand">Pinheiro</div><div class="brand-sub">Gestão do restaurante</div>' +
     nav('painel', 'Painel', 'painel') + nav('receber', 'A receber', 'receber', nAtras) + nav('clientes', 'Clientes', 'cliente') + nav('empresa', 'Empresas', 'empresa') + nav('lembretes', 'Lembretes', 'lembretes') +
     '<div class="nav-sep">Almoço do dia</div>' + nav('cardapio', 'Cardápio do dia', 'cardapio') + nav('anotar', 'Anotar pedido', 'anotar') + nav('cozinha', 'Cozinha', 'cozinha', novos) +
+    '<div class="nav-sep">Site</div><a class="nav-a" href="/#admin">' + ico('cardapio') + '<span>Editar o site</span></a><a class="nav-a" href="/" target="_blank" rel="noopener">' + ico('painel') + '<span>Ver o site</span></a>' +
     '<div class="side-foot"><span>' + (S.ocupado ? 'Salvando…' : 'Conectado') + '</span><button type="button" data-act="sair">Sair</button></div>';
   $('#view').innerHTML = VIEWS[v]();
   $('#modal').innerHTML = modalHTML();
