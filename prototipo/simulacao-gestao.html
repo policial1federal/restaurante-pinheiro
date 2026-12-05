@@ -1,0 +1,1247 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pinheiro Gestão</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: barra lateral escura do restaurante + área de trabalho clara; celular do cliente no visual escuro do site */
+:root{
+  --ink:#1C1A17; --paper:#F7F5F0; --card:#FFFFFF; --line:#E4DED2; --line2:#D9D2C4; --line3:#EEE9DF;
+  --muted:#5F5A52; --text2:#3D3932; --gold:#F5B800; --gold-soft:#FFF6DA; --gold-ink:#7A5200; --gold-bg:#FFF1CC;
+  --ok:#1E5E4C; --ok-bg:#E3F0EC; --bad:#A12A1A; --bad-bg:#FDE8E4; --side-text:#E9E4DA; --side-muted:#B9B2A5;
+  --body:'Poppins',system-ui,-apple-system,'Segoe UI',sans-serif; --script:'Kaushan Script','Brush Script MT',cursive;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{background:var(--paper);color:var(--ink)}
+body{font-family:var(--body);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{text-wrap:balance;margin:0}
+.num{font-variant-numeric:tabular-nums}
+.app{display:flex;flex-wrap:wrap;min-height:100vh}
+.side{flex:1 1 230px;max-width:100%;background:var(--ink);color:#F3EFE6;padding-block:24px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:14px;display:flex;flex-direction:column;gap:3px}
+.brand{font-family:var(--script);font-size:32px;color:var(--gold);padding:0 12px;line-height:1.1}
+.brand-sub{font-size:12px;color:var(--side-muted);padding:2px 12px 18px}
+.nav-a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:var(--side-text);text-decoration:none;font-weight:500;font-size:15px;white-space:nowrap}
+.nav-a:hover{background:#2C2925}
+.nav-a[aria-current=page]{background:var(--gold);color:var(--ink);font-weight:600}
+.nav-a svg{flex:none}
+.nav-sep{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--side-muted);padding:14px 12px 4px}
+.badge{margin-left:auto;background:#E8553F;color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px}
+.nav-a[aria-current=page] .badge{background:var(--bad)}
+.side-foot{margin-top:auto;padding:18px 12px 0;display:flex;flex-direction:column;gap:10px;font-size:13px;color:var(--side-muted)}
+.side-foot button{min-height:40px;border-radius:10px;border:1px solid #4A453E;background:transparent;color:var(--side-text);font-weight:600;font-size:13px;cursor:pointer}
+.side-foot button:hover{border-color:var(--gold);color:var(--gold)}
+main{flex:999 1 560px;min-width:0;padding-block:26px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+@media (min-width:900px){main{padding-left:36px;padding-right:max(36px,env(safe-area-inset-right,0px))}}
+@media (max-width:860px){
+  .side{flex-basis:100%;flex-direction:row;align-items:center;overflow-x:auto;padding-block:10px;padding-right:max(14px,env(safe-area-inset-right,0px));gap:4px}
+  .brand{font-size:24px;padding-right:8px}.brand-sub,.nav-sep{display:none}
+  .side-foot{margin:0;padding:0 0 0 8px;flex-direction:row}
+  .side-foot span{display:none}
+}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.top h1{font-size:28px;font-weight:700}
+.top p{margin:4px 0 0;color:var(--muted)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:6px 12px;background:var(--gold-bg);color:var(--gold-ink)}
+.pill.dark{background:var(--ink);color:#F3EFE6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;min-width:0}
+.card h2{font-size:18px;font-weight:600}
+.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kpi{display:flex;flex-direction:column;gap:4px}
+.kpi .l{font-size:14px;color:var(--muted);font-weight:500}
+.kpi .v{font-size:30px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:14px;color:var(--text2)}
+.kpi.dark{background:var(--ink);color:#F3EFE6;border-color:var(--ink)}
+.kpi.dark .l{color:#D8D1C3}.kpi.dark .v{color:var(--gold)}.kpi.dark .s{color:#F3EFE6}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
+.split{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.split>.main{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.split>.aside{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.bar{height:10px;background:var(--line3);border-radius:999px;overflow:hidden}
+.bar>div{height:100%;background:var(--ink);border-radius:999px}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}.chip.warn{background:var(--gold-bg);color:var(--gold-ink)}.chip.ok{background:var(--ok-bg);color:var(--ok)}.chip.n{background:var(--line3);color:var(--text2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line2);background:#fff;color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold)}.btn.gold:hover{background:#FFCB2E}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}.btn.dark:hover{background:#3A3630}
+.btn.sm{min-height:38px;padding:0 12px;font-size:13px}
+.btn.wide{width:100%;min-height:50px;font-size:16px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{background:none;border:0;padding:0;color:var(--gold-ink);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;font-size:inherit}
+.namebtn{background:none;border:0;padding:0;font-weight:600;color:var(--ink);cursor:pointer;text-align:left;font-size:15px;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.namebtn:hover{text-decoration-color:var(--ink)}
+:focus-visible{outline:3px solid #0B5CAD;outline-offset:2px}
+.tw{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+.t th{text-align:left;color:var(--muted);font-size:13px;font-weight:600;padding:8px 12px;white-space:nowrap}
+.t td{padding:11px 12px;border-top:1px solid var(--line3);vertical-align:middle}
+.t td.r,.t th.r{text-align:right}
+.t tr.total td{border-top:2px solid var(--ink);font-weight:700}
+.sub{font-size:13px;color:var(--muted)}
+.row-actions{display:flex;gap:8px;justify-content:flex-end}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line3)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.fchip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.fchip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label,.lbl{font-size:14px;font-weight:600}
+.inp{min-height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;background:#fff;width:100%;min-width:0}
+textarea.inp{padding:10px 12px;min-height:70px;resize:vertical}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:42px;padding:6px 12px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-weight:500;font-size:14px;cursor:pointer;text-align:center}
+.opt small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.opt[aria-pressed=true]{border:2px solid var(--ink);background:var(--gold-soft);font-weight:600}
+.opt:disabled{opacity:.4;cursor:not-allowed;text-decoration:line-through}
+.note{font-size:13px;color:var(--text2);background:var(--paper);border-radius:10px;padding:10px 12px}
+.alert{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;font-size:14px}
+.alert.bad{background:var(--bad-bg);color:#7E1F12}.alert.warn{background:var(--gold-bg);color:var(--gold-ink)}.alert.ok{background:var(--ok-bg);color:var(--ok)}
+.list-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line3)}
+.list-row:first-of-type{border-top:0}
+.grow{flex:1;min-width:0}
+.hbar{display:grid;grid-template-columns:minmax(0,150px) 1fr 36px;align-items:center;gap:12px;font-size:14px}
+.hbar .track{height:12px;background:var(--line3);border-radius:999px;overflow:hidden}
+.hbar .track>div{height:100%;background:var(--gold);border-radius:999px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--text2)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.chart{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;align-items:end;height:250px;border-bottom:1px solid var(--line);padding:0 6px}
+.chart .col{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.chart .stack{width:100%;max-width:70px;display:flex;flex-direction:column;border-radius:6px 6px 0 0;overflow:hidden}
+.chart .lab{font-size:12px;font-weight:600;white-space:nowrap}
+.chart-x{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;padding:0 6px;text-align:center;font-size:13px;color:var(--muted)}
+.feed{display:flex;flex-direction:column;gap:10px;font-size:14px}
+.feed div{display:flex;gap:12px}
+.feed time{flex:none;width:44px;color:var(--muted);font-variant-numeric:tabular-nums}
+.empty{padding:28px 20px;text-align:center;color:var(--muted)}
+/* cozinha */
+.kanban{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;align-items:start}
+.kcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.kcol h2{font-size:16px;display:flex;justify-content:space-between;align-items:center}
+.kcount{background:var(--line3);border-radius:999px;padding:0 10px;font-size:14px}
+.ticket{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.ticket.novo{border:2px solid var(--gold)}
+.ticket .h{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ticket .prato{font-size:16px;font-weight:600}
+.ticket .obs{background:var(--bad-bg);color:#7E1F12;border-radius:8px;padding:5px 9px;font-weight:600}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(28,26,23,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding-block:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.dlg{background:#fff;border-radius:18px;width:100%;max-width:580px;max-height:100%;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dlg h2{font-size:20px}
+.dlg-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.wa{background:#E9E2D3;border-radius:16px;padding:16px;display:flex;flex-direction:column}
+.wa .bub{align-self:flex-end;max-width:94%;background:#DCF3C8;border-radius:14px 14px 4px 14px;padding:12px 14px;white-space:pre-line;font-size:14px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:500;font-size:14px;z-index:60;max-width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+/* celular (visual do site) */
+.cel-wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.phone{flex:none;width:390px;max-width:100%;height:800px;background:#111;color:#fff;border:10px solid #2B2B2B;border-radius:38px;overflow:hidden;display:flex;flex-direction:column}
+.c-head{flex:none;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #2e2e2e}
+.c-head b{font-family:var(--script);font-weight:400;font-size:25px;color:var(--gold)}
+.c-head span{font-size:12px;color:#d4d4d4}
+.c-body{flex:1;min-height:0;overflow-y:auto;padding:12px 12px 16px}
+.c-title{font-family:var(--script);font-weight:400;font-size:28px;color:var(--gold);text-align:center}
+.c-box{background:#1c1c1c;border:1px solid #2e2e2e;border-radius:22px;padding:16px 14px}
+.c-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:10px}
+.c-top small{display:block;font-size:12px;color:#d4d4d4}
+.c-tot{text-align:right;font-size:12px;color:#d4d4d4}.c-tot b{display:block;color:var(--gold);font-size:20px}
+.c-prog{height:8px;background:#2c2c2c;border-radius:999px;overflow:hidden}.c-prog div{height:100%;background:var(--gold)}
+.c-steps{display:flex;justify-content:space-between;list-style:none;margin:12px 0 16px;padding:0}
+.c-steps button{width:32px;height:32px;border-radius:50%;border:2px solid #3d3d3d;background:transparent;color:#d4d4d4;font-size:12px;font-weight:600;cursor:pointer;padding:0}
+.c-steps button.feito{border-color:var(--gold);color:var(--gold)}.c-steps button.atual{background:var(--gold);border-color:var(--gold);color:#111}
+.c-h2{font-family:var(--script);font-weight:400;font-size:25px;color:var(--gold)}
+.c-dica{color:#d4d4d4;font-size:13px;margin:2px 0 12px}
+.c-grp{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:14px 0 8px;font-weight:600}
+.c-opts{display:grid;gap:8px}.c-opts.two{grid-template-columns:1fr 1fr}
+.sitebox{background:#111;color:#fff;border-radius:22px;padding:20px 18px}
+.c-opts.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.c-opts.four{grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr))}
+.c-opt{display:flex;align-items:center;gap:12px;min-height:50px;width:100%;padding:8px 12px;border:2px solid #343434;border-radius:14px;background:#232323;color:#fff;text-align:left;cursor:pointer}
+.c-opt[aria-pressed=true]{border-color:var(--gold);background:rgba(245,184,0,.1)}
+.c-opt:disabled{opacity:.42;cursor:not-allowed}
+.c-mk{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid #6a6a6a;display:flex;align-items:center;justify-content:center}
+.c-mk.q{border-radius:7px}
+.c-opt[aria-pressed=true] .c-mk{background:var(--gold);border-color:var(--gold)}
+.c-opt[aria-pressed=true] .c-mk::after{content:"";width:5px;height:10px;border:solid #111;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.c-txt{flex:1;display:flex;flex-direction:column;line-height:1.3;min-width:0}.c-txt b{font-weight:600;font-size:14px}.c-txt small{font-size:11px;color:#d4d4d4}
+.c-pr{color:var(--gold);font-weight:700;white-space:nowrap}
+.c-chip{min-height:38px;padding:0 13px;border-radius:999px;border:1px solid #3d3d3d;background:#232323;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
+.c-chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#111}
+.c-step{display:flex;align-items:center;gap:2px}
+.c-step button{width:34px;height:34px;border-radius:50%;border:0;background:#2c2c2c;color:#fff;font-size:18px;cursor:pointer}
+.c-step button.mais{background:var(--gold);color:#111}
+.c-step output{min-width:22px;text-align:center;font-weight:700}
+.c-card{border:1px solid #3d3d3d;border-radius:14px;background:#232323;padding:12px 14px;font-size:14px}
+.c-rev{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #2e2e2e;font-size:13px}.c-rev span{flex:0 0 100px;color:#d4d4d4}.c-rev b{flex:1;font-weight:600}
+.c-foot{flex:none;display:flex;gap:10px;padding:12px;border-top:1px solid #2e2e2e}
+.c-btn{flex:1;min-height:50px;border-radius:999px;border:2px solid var(--gold);background:transparent;color:var(--gold);font-weight:700;font-size:15px;cursor:pointer}
+.c-btn.p{flex:2;background:var(--gold);color:#111}
+.c-btn:disabled{opacity:.45;cursor:not-allowed}
+.c-inp{width:100%;min-height:44px;border:1px solid #3d3d3d;border-radius:12px;background:#232323;color:#fff;padding:0 12px}
+.c-err{color:#ff8a8d;font-size:13px;font-weight:600;margin-top:8px}
+.c-ok{border:2px solid #25D366;border-radius:14px;padding:14px;font-size:14px;line-height:1.5}
+@media (prefers-reduced-motion:no-preference){.toast{animation:sobe .25s ease-out}@keyframes sobe{from{transform:translate(-50%,12px);opacity:0}}}
+</style>
+
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Menu principal" id="side"></nav>
+  <main><div class="wrap" id="view"></div></main>
+</div>
+<div id="modal"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+'use strict';
+/* ================= DADOS DO SITE ================= */
+const HOJE = '2026-12-04';
+const SEMANA = ['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04'];
+const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const CARDAPIO = {
+  1:['Galinha assada','Galinha guisada','Bisteca suína','Guisado','Bife ao molho','Bife assado','Fígado','Panqueca de frango','Toscana de frango','Frango crocante','Frango à parmegiana'],
+  2:['Galinha assada','Guisado de boi','Frango crocante','Calabresa acebolada','Galinha guisada','Bife ao molho','Frango à parmegiana','Bife assado','Toscana de frango','Strogonoff de frango'],
+  3:['Galinha assada','Galinha guisada','Bisteca suína','Guisado de boi','Bife ao molho','Bife assado','Frango crocante','Toscana de frango','Frango à parmegiana','Lombo suíno ao molho madeira','Fricassê de frango'],
+  4:['Galinha assada','Galinha guisada','Guisado de boi','Bife ao molho','Bife assado','Frango crocante','Toscana de frango','Frango à parmegiana','Galinha ao molho de mostarda','Charque frita'],
+  5:['Galinha assada','Galinha guisada','Guisado de boi','Bife ao molho','Bife assado','Frango crocante','Toscana de frango','Frango à parmegiana','Galinha cabidela','Almôndega']
+};
+const TAMANHOS = {
+  p:{nome:'Marmita P',desc:'Para quem come pouco',preco:15},
+  m:{nome:'Marmita M',desc:'A mais pedida',preco:18},
+  g:{nome:'Marmita G',desc:'Para matar a fome de verdade',preco:22},
+  local:{nome:'Prato no local',desc:'Para comer aqui no restaurante',preco:20}
+};
+const FEIJOES = [{nome:'Feijão mulato'},{nome:'Feijão Macassar'},{nome:'Feijão tropeiro'},{nome:'Feijão preto',dias:[3,5]}];
+const OUTROS = ['Arroz carioca','Arroz branco','Macarrão','Farofa de cuscuz'];
+const ESPECIAIS = [{nome:'Pirão',dias:[2,4]},{nome:'Purê'},{nome:'Legumes',dias:[2,4]}];
+const VERDURAS = ['Tomate','Cebola','Alface','Pimentão','Pepino','Beterraba cozida','Vinagrete Picadinho','Repolho refogado'];
+const EXTRAS = [
+  {id:'suco',nome:'Suco natural · copo',det:'300 ml',preco:6},
+  {id:'jarra',nome:'Suco natural · jarra',det:'1 litro',preco:15},
+  {id:'refri',nome:'Refrigerante lata',det:'350 ml',preco:5},
+  {id:'guarana',nome:'Guaraná lata',det:'350 ml',preco:5},
+  {id:'guarana2',nome:'Guaraná 2L',det:'',preco:10},
+  {id:'agua',nome:'Água mineral',det:'500 ml',preco:3},
+  {id:'sobremesa',nome:'Sobremesa',det:'',preco:5},
+  {id:'talher',nome:'Talher descartável',det:'',preco:0.5}
+];
+const SUGESTOES = ['Sem cebola','Feijão separado','Pouco arroz','Salada separada','Carne bem passada'];
+const TAXA = 5;
+const FORMAS = {pix:'Pix',dinheiro:'Dinheiro',cartao:'Cartão',fiado:'Fiado',empresa:'Conta da empresa'};
+const CANAIS = {link:'Link do cardápio',whatsapp:'WhatsApp',telefone:'Telefone',balcao:'Balcão'};
+const PASSOS = ['Tamanho','Acompanhamento','Feijão e arroz','Verduras e legumes','Bebidas e extras','Observações','Seus dados e entrega','Revisão'];
+
+/* ================= UTILITÁRIOS ================= */
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R = (v) => (Math.round(v * 100) / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const soma = (a, f) => a.reduce((t, x) => t + f(x), 0);
+const dt = (s) => Date.UTC(+s.slice(0,4), +s.slice(5,7) - 1, +s.slice(8,10));
+const dias = (a, b) => Math.round((dt(b) - dt(a)) / 864e5);
+const dow = (s) => new Date(dt(s)).getUTCDay();
+const dm = (s) => s.slice(8,10) + '/' + s.slice(5,7);
+const hhmm = (m) => String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
+const primeiro = (n) => n.split(' ')[0];
+const mascaraCPF = (c) => c ? '***.' + c.slice(4, 11) + '-**' : '';
+function cpfValido(c) {
+  const d = c.replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+  for (let t = 9; t < 11; t++) {
+    let s = 0;
+    for (let i = 0; i < t; i++) s += +d[i] * (t + 1 - i);
+    if (((s * 10) % 11) % 10 !== +d[t]) return false;
+  }
+  return true;
+}
+function formataCPF(v) {
+  const d = v.replace(/\D/g, '').slice(0, 11);
+  return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+}
+const soDig = (v) => String(v || '').replace(/\D/g, '');
+function formataTel(v) {
+  const d = soDig(v).slice(0, 11);
+  if (d.length <= 2) return d.length ? '(' + d : '';
+  if (d.length <= 7) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+  return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+}
+// acha um cliente pelo CPF ou pelo número do WhatsApp
+function acharCliente(q) {
+  const d = soDig(q);
+  if (d.length === 11 && cpfValido(d)) { const c = S.clientes.find((x) => soDig(x.cpf) === d); if (c) return c; }
+  if (d.length >= 10) return S.clientes.find((x) => soDig(x.tel) && soDig(x.tel).slice(-9) === d.slice(-9)) || null;
+  return null;
+}
+function buscaClientes(q, comFuncionarios) {
+  const t = q.trim().toLowerCase(), d = soDig(q);
+  if (!t) return [];
+  return S.clientes.filter((c) => (comFuncionarios || !c.empresaId) && (c.nome.toLowerCase().includes(t) || (d.length >= 3 && (soDig(c.tel).includes(d) || soDig(c.cpf).includes(d)))));
+}
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const disponivelNoDia = (item, data) => !item.dias || item.dias.includes(dow(data));
+function valorPedido(p) {
+  let v = TAMANHOS[p.tamanho].preco + soma(EXTRAS, (x) => (p.extras[x.id] || 0) * x.preco);
+  if (p.receber === 'entrega') v += TAXA;
+  return v;
+}
+const ICON = {
+  painel:'<path d="M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z"/>',
+  receber:'<path d="M3 7h18v12H3z"/><path d="M16 13h2"/><path d="M3 7l13-4v4"/>',
+  cliente:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',
+  empresa:'<path d="M4 21V5l8-2v18"/><path d="M12 9h8v12"/><path d="M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2"/>',
+  lembretes:'<path d="M4 5h16v11H9l-5 4z"/>',
+  cardapio:'<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  cozinha:'<path d="M4 11h16"/><path d="M6 11v8h12v-8"/><path d="M8 7c0-2 1.8-3 4-3s4 1 4 3"/>',
+  anotar:'<path d="M12 5v14M5 12h14"/>',
+  celular:'<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/>'
+};
+const ico = (n, s) => '<svg width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg>';
+
+/* ================= DADOS FICTÍCIOS INICIAIS ================= */
+function seed() {
+  const r = mulberry32(20261204);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const wpick = (pares) => { const t = soma(pares, (p) => p[1]); let x = r() * t; for (const p of pares) { x -= p[1]; if (x <= 0) return p[0]; } return pares[0][0]; };
+  const S = {
+    v: 4, relogio: 645, seq: 1,
+    clientes: [
+      {id:'c1',nome:'Carlos Menezes',tel:'(81) 99999-0101',cpf:'123.456.789-09',fiado:true,limite:200,acerto:'',endereco:'Oficina do Carlos · Rua Abdias Cabral de Moura, 80',desde:'março'},
+      {id:'c2',nome:'Luiz Fernando',tel:'(81) 99999-0102',fiado:false,limite:150,acerto:'',endereco:'Rua Jean Emile Favre, 210',desde:'junho'},
+      {id:'c3',nome:'Joana Ribeiro',tel:'(81) 99999-0103',cpf:'987.654.321-00',fiado:true,limite:200,acerto:'',endereco:'Av. Recife, 1450 · loja 3',desde:'agosto'},
+      {id:'c4',nome:'Marcos Tavares',tel:'(81) 99999-0104',cpf:'246.813.579-28',fiado:true,limite:200,acerto:'',endereco:'Rua Tapacurá, 98',desde:'janeiro'},
+      {id:'c5',nome:'Patrícia Gomes',tel:'(81) 99999-0105',cpf:'314.159.265-90',fiado:true,limite:150,acerto:'',endereco:'Rua das Flores, 45 · apto 102',desde:'maio'},
+      {id:'c6',nome:'Seu Antônio',tel:'(81) 99999-0106',fiado:true,limite:100,acerto:'',endereco:'Rua Abdias Cabral de Moura, 12',desde:'sempre'},
+      {id:'c7',nome:'Renata Albuquerque',tel:'(81) 99999-0107',cpf:'271.828.182-05',fiado:true,limite:150,acerto:'',endereco:'Rua Tapacurá, 33',desde:'outubro'},
+      {id:'c8',nome:'Pedro Henrique',tel:'(81) 99999-0108',fiado:true,limite:150,acerto:'',endereco:'Rua Abdias Cabral de Moura, 120',desde:'fevereiro'},
+      {id:'f1',nome:'Ana Paula Souza',tel:'(81) 99999-0110',cpf:'529.982.247-25',empresaId:'e1',setor:'Financeiro',andar:'2º',autorizado:true},
+      {id:'f2',nome:'Ricardo Lima',tel:'(81) 99999-0111',cpf:'111.444.777-35',empresaId:'e1',setor:'Diretoria',andar:'3º',autorizado:true},
+      {id:'f3',nome:'Fernanda Alves',tel:'(81) 99999-0112',cpf:'390.533.447-05',empresaId:'e1',setor:'Atendimento',andar:'1º',autorizado:true},
+      {id:'f4',nome:'João Pedro Rocha',tel:'(81) 99999-0113',cpf:'153.509.460-56',empresaId:'e1',setor:'Atendimento',andar:'1º',autorizado:true},
+      {id:'f5',nome:'Bruno Costa',tel:'(81) 99999-0114',cpf:'714.602.380-01',empresaId:'e1',setor:'Atendimento',andar:'1º',autorizado:false,obs:'saiu da empresa em 20/11'}
+    ],
+    empresas: [{id:'e1',nome:'Escritório Silva & Lima',cnpj:'12.345.678/0001-90',responsavel:'Sra. Lima',tel:'(81) 99999-0120',limite:600,acerto:'sexta',endereco:'Rua do Escritório, 120 · Ipsep'}],
+    pedidos: [], pagamentos: [], lembretes: [], log: [],
+    disponivel: CARDAPIO[5].slice(), acabou: [],
+    envio: {hora: 552, grupo: 'recentes', n: 88},
+    ui: {clienteId: 'c1', empresaId: 'e1', filtro: 'todos', busca: '', modal: null, lembreConta: null},
+    form: null, cel: null
+  };
+  const nomes = ['Lucas','Mariana','Rafael','Beatriz','Thiago','Camila','Diego','Larissa','Felipe','Juliana','André','Priscila','Gustavo','Aline','Rodrigo','Vanessa','Bruno','Tatiane','Eduardo','Simone','Paulo','Rita','Fábio','Cláudia'];
+  function gera(data, extra) {
+    const menu = CARDAPIO[dow(data)] || CARDAPIO[5];
+    const tam = wpick([['p',15],['m',50],['g',25],['local',10]]);
+    const nm = r() < 0.35 ? 2 : 1;
+    const mis = [];
+    while (mis.length < nm) { const m = pick(menu); if (!mis.includes(m)) mis.push(m); }
+    const feij = pick(FEIJOES.filter((f) => disponivelNoDia(f, data))).nome;
+    const outros = ['Arroz branco'].concat(r() < 0.5 ? ['Farofa de cuscuz'] : []).concat(r() < 0.3 ? ['Macarrão'] : []);
+    const verd = VERDURAS.filter(() => r() < 0.55);
+    const ex = {}; const xr = r();
+    if (xr < 0.25) ex.suco = 1; else if (xr < 0.38) ex.refri = 1; else if (xr < 0.45) ex.agua = 1;
+    const receber = tam === 'local' ? 'local' : (r() < 0.62 ? 'entrega' : 'retirada');
+    const p = Object.assign({
+      id: 'p' + (S.seq++), data, hora: 600, clienteId: null, nome: pick(nomes) + ' ' + String.fromCharCode(65 + Math.floor(r() * 20)) + '.',
+      tamanho: tam, misturas: mis, feijao: feij, outros, especiais: [], verduras: verd, extras: ex,
+      obs: r() < 0.15 ? pick(SUGESTOES) : '', receber, canal: wpick([['link',45],['whatsapp',20],['telefone',20],['balcao',15]]),
+      pagamento: wpick([['pix',50],['dinheiro',30],['cartao',20]]), status: 'saiu'
+    }, extra || {});
+    if (p.receber === 'local') p.canal = 'balcao';
+    p.valor = valorPedido(p);
+    p.pagoValor = (p.pagamento === 'fiado' || p.pagamento === 'empresa') ? 0 : p.valor;
+    return p;
+  }
+  const statusPorHora = (h) => h < 615 ? 'saiu' : h < 630 ? 'pronto' : h < 640 ? 'montando' : 'novo';
+  const qtd = [58, 63, 70, 61, 40];
+  SEMANA.forEach((data, i) => {
+    for (let k = 0; k < qtd[i]; k++) {
+      const h = data === HOJE ? 540 + Math.floor(r() * 105) : 600 + Math.floor(r() * 240);
+      S.pedidos.push(gera(data, {hora: h, status: data === HOJE ? statusPorHora(h) : 'saiu'}));
+    }
+  });
+  const plano = {
+    c1:['11-18','11-19','11-20','11-24','11-25','11-27','12-01','12-02','12-04'],
+    c2:['11-16','11-18','11-20','11-23','11-25','11-26','11-27'],
+    c3:['11-23','11-24','11-25','11-26','11-30','12-01','12-03'],
+    c4:['11-30','12-01','12-02','12-03','12-04'],
+    c5:['12-01','12-02','12-03','12-04'],
+    c6:['12-02','12-03','12-04'],
+    c7:['12-04','12-04'],
+    f1:['11-30','12-01','12-02','12-03','12-04'],
+    f2:['11-30','12-01','12-02','12-03'],
+    f3:['11-30','12-01','12-03','12-04'],
+    f4:['12-01','12-02','12-04']
+  };
+  Object.keys(plano).forEach((cid) => {
+    const c = S.clientes.find((x) => x.id === cid);
+    plano[cid].forEach((md) => {
+      const data = '2026-' + md;
+      const h = data === HOJE ? 560 + Math.floor(r() * 84) : 600 + Math.floor(r() * 200);
+      const emp = !!c.empresaId;
+      S.pedidos.push(gera(data, {
+        hora: h, clienteId: cid, nome: c.nome, pagamento: emp ? 'empresa' : 'fiado',
+        canal: emp ? 'link' : pick(['telefone','whatsapp','telefone']), receber: 'entrega',
+        tamanho: pick(['m','m','g','p']), status: data === HOJE ? statusPorHora(h) : 'saiu'
+      }));
+    });
+  });
+  S.pedidos.forEach((p) => { p.valor = valorPedido(p); if (p.pagamento === 'fiado' || p.pagamento === 'empresa') p.pagoValor = 0; });
+  // numeração do dia
+  [...new Set(S.pedidos.map((p) => p.data))].forEach((d) => {
+    S.pedidos.filter((p) => p.data === d).sort((a, b) => a.hora - b.hora).forEach((p, i) => { p.num = i + 1; });
+  });
+  S.pagamentos = [
+    {conta:'cliente:c1',data:'2026-11-14',hora:700,valor:150,forma:'pix',quem:'Dono'},
+    {conta:'cliente:c1',data:'2026-10-24',hora:690,valor:120,forma:'dinheiro',quem:'Gerente'},
+    {conta:'empresa:e1',data:'2026-11-27',hora:840,valor:296,forma:'pix',quem:'Dono'},
+    {conta:'cliente:c8',data:'2026-12-02',hora:745,valor:54,forma:'dinheiro',quem:'Gerente'},
+    {conta:'cliente:c4',data:'2026-11-27',hora:760,valor:90,forma:'pix',quem:'Gerente'},
+    {conta:'cliente:c5',data:'2026-11-30',hora:720,valor:72,forma:'pix',quem:'Gerente'}
+  ];
+  S.lembretes = [
+    {conta:'cliente:c1',data:'2026-11-28',hora:620,tom:'amigavel',resposta:'Passo aí sexta pra acertar.'},
+    {conta:'cliente:c2',data:'2026-11-26',hora:615,tom:'amigavel'},
+    {conta:'cliente:c2',data:'2026-11-30',hora:630,tom:'ultimo'}
+  ];
+  S.log = [
+    {hora:552,texto:'Cardápio de sexta enviado para 88 clientes'},
+    {hora:610,texto:'Seu Antônio pediu no fiado (telefone)'},
+    {hora:631,texto:'Ana Paula (Silva & Lima) pediu na conta da empresa'}
+  ];
+  S.form = novoForm();
+  S.cel = novoCel('f1', S);
+  return S;
+}
+function novoForm() {
+  return {clienteId:'', nome:'', tamanho:'m', misturas:[], feijao:'Feijão mulato', outros:['Arroz branco'], receber:'entrega', canal:'telefone', pagamento:'pix', obs:'', erro:''};
+}
+function novoCel(cid, st) {
+  return {cliente: cid, passo: 1, tamanho: 'm', misturas: [], feijao: 'Feijão mulato', outros: ['Arroz branco'], especiais: [], verduras: ['Tomate','Alface','Pepino'], extras: {}, obs: [], receber: 'entrega', pagamento: '', enviado: null, erro: ''};
+}
+
+/* ================= ESTADO ================= */
+const CHAVE = 'pinheiro-simulacao-v4';
+let S;
+try { S = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { S = null; }
+if (!S || S.v !== 4) S = seed();
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) { /* sem armazenamento: segue só na memória */ } }
+function agora() { S.relogio += 2; return S.relogio; }
+function registrar(texto) { S.log.unshift({hora: S.relogio, texto}); S.log = S.log.slice(0, 40); }
+let toastTimer;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 3800); }
+
+/* ================= CÁLCULOS ================= */
+const cliente = (id) => S.clientes.find((c) => c.id === id);
+const empresa = (id) => S.empresas.find((e) => e.id === id);
+const pedidosHoje = () => S.pedidos.filter((p) => p.data === HOJE);
+const aPrazo = (p) => p.pagamento === 'fiado' || p.pagamento === 'empresa';
+function pedidosDaConta(key) {
+  const [tipo, id] = key.split(':');
+  let ped;
+  if (tipo === 'cliente') ped = S.pedidos.filter((p) => p.clienteId === id && p.pagamento === 'fiado');
+  else { const ids = S.clientes.filter((c) => c.empresaId === id).map((c) => c.id); ped = S.pedidos.filter((p) => ids.includes(p.clienteId) && p.pagamento === 'empresa'); }
+  return ped.sort((a, b) => (a.data + hhmm(a.hora)).localeCompare(b.data + hhmm(b.hora)));
+}
+function conta(key) {
+  const [tipo, id] = key.split(':');
+  const obj = tipo === 'cliente' ? cliente(id) : empresa(id);
+  const todos = pedidosDaConta(key);
+  const abertos = todos.filter((p) => p.pagoValor < p.valor);
+  const aberto = soma(abertos, (p) => p.valor - p.pagoValor);
+  const antigo = abertos[0] ? abertos[0].data : null;
+  const d = antigo ? dias(antigo, HOJE) : 0;
+  let sit = 'quitado';
+  if (aberto > 0.001) {
+    if (obj.acerto === 'sexta' && dow(HOJE) === 5) sit = 'hoje';
+    else if (d > 7) sit = 'atrasado';
+    else sit = 'emdia';
+  }
+  const lem = S.lembretes.filter((l) => l.conta === key);
+  const pags = S.pagamentos.filter((p) => p.conta === key);
+  return {key, tipo, id, obj, nome: obj.nome, abertos, aberto, antigo, dias: d, sit, lem, pags,
+    tel: tipo === 'cliente' ? obj.tel : obj.tel,
+    sub: tipo === 'empresa' ? 'Conta da empresa · ' + S.clientes.filter((c) => c.empresaId === id && c.autorizado).length + ' funcionários (CPF)' : obj.tel,
+    limite: obj.limite, bloqueado: tipo === 'cliente' && !obj.fiado};
+}
+function contas() {
+  const keys = S.clientes.filter((c) => !c.empresaId).map((c) => 'cliente:' + c.id).concat(S.empresas.map((e) => 'empresa:' + e.id));
+  return keys.map(conta);
+}
+const devedores = () => contas().filter((c) => c.aberto > 0.001);
+function chipSit(c) {
+  if (c.sit === 'atrasado') return '<span class="chip bad">Atrasado' + (c.bloqueado ? ' · fiado pausado' : (c.aberto >= c.limite * 0.9 ? ' · perto do limite' : '')) + '</span>';
+  if (c.sit === 'hoje') return '<span class="chip warn">Vence hoje · toda sexta</span>';
+  if (c.sit === 'emdia') return '<span class="chip ok">Em dia' + (c.bloqueado ? ' · fiado pausado' : '') + '</span>';
+  return '<span class="chip n">Quitado</span>';
+}
+function aplicarPagamento(key, valor, forma) {
+  let resta = valor;
+  for (const p of pedidosDaConta(key)) {
+    if (resta <= 0.001) break;
+    const falta = p.valor - p.pagoValor;
+    if (falta <= 0) continue;
+    const v = Math.min(falta, resta);
+    p.pagoValor = Math.round((p.pagoValor + v) * 100) / 100;
+    resta -= v;
+  }
+  S.pagamentos.push({conta: key, data: HOJE, hora: agora(), valor, forma, quem: 'Gerente'});
+}
+function caixaHoje() {
+  const porForma = {pix:0, dinheiro:0, cartao:0};
+  pedidosHoje().filter((p) => !aPrazo(p)).forEach((p) => { porForma[p.pagamento] += p.valor; });
+  S.pagamentos.filter((p) => p.data === HOJE).forEach((p) => { porForma[p.forma] = (porForma[p.forma] || 0) + p.valor; });
+  return porForma;
+}
+
+/* ================= TELAS ================= */
+const VIEWS = {};
+function topo(titulo, sub, extra) {
+  return '<header class="top"><div><h1>' + titulo + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div><div class="pills">' + (extra || '') +
+    '<span class="pill dark num">Sexta, 04/12 · ' + hhmm(S.relogio) + '</span><span class="pill">Simulação com dados fictícios</span></div></header>';
+}
+
+VIEWS.painel = function () {
+  const hj = pedidosHoje();
+  const vendido = soma(hj, (p) => p.valor);
+  const pf = caixaHoje();
+  const entrou = pf.pix + pf.dinheiro + pf.cartao;
+  const hjPrazo = hj.filter(aPrazo);
+  const ficou = soma(hjPrazo, (p) => p.valor - p.pagoValor);
+  const dev = devedores();
+  const total = soma(dev, (c) => c.aberto);
+  const atras = dev.filter((c) => c.sit === 'atrasado');
+  const pct = vendido ? Math.round(entrou / vendido * 100) : 0;
+  // semana
+  const sem = SEMANA.map((d) => { const ps = S.pedidos.filter((p) => p.data === d); return {d, v: soma(ps, (p) => p.valor), pago: soma(ps, (p) => p.pagoValor)}; });
+  const max = Math.max(...sem.map((s) => s.v), 1);
+  const semV = soma(sem, (s) => s.v), semP = soma(sem, (s) => s.pago);
+  const bars = sem.map((s) => {
+    const hp = Math.round(s.pago / max * 200), ha = Math.round((s.v - s.pago) / max * 200);
+    return '<div class="col"><span class="lab num">' + R(s.v).replace(',00','') + '</span><div class="stack"' + (s.d === HOJE ? ' style="outline:2px solid var(--gold);outline-offset:3px"' : '') + '><div style="height:' + ha + 'px;background:var(--gold)"></div><div style="height:' + hp + 'px;background:var(--ink)"></div></div></div>';
+  }).join('');
+  const nomesDia = SEMANA.map((d) => '<span' + (d === HOJE ? ' style="font-weight:700;color:var(--ink)"' : '') + '>' + DIAS[dow(d)].slice(0,3) + ' ' + dm(d) + '</span>').join('');
+  const fPct = (v) => entrou ? Math.round(v / entrou * 100) : 0;
+  const canal = {}; hj.forEach((p) => { canal[p.canal] = (canal[p.canal] || 0) + 1; });
+  const maxC = Math.max(1, ...Object.values(canal));
+  const ranking = {}; hj.forEach((p) => p.misturas.forEach((m) => { ranking[m] = (ranking[m] || 0) + 1; }));
+  const top = Object.entries(ranking).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxR = top.length ? top[0][1] : 1;
+  const quem = dev.slice().sort((a, b) => b.aberto - a.aberto).slice(0, 5);
+  return topo('Painel do dia', 'Tudo que foi vendido, o que já entrou no caixa e o que ficou para receber.') +
+  '<section class="kpis" aria-label="Resumo de hoje">' +
+    '<div class="card kpi"><span class="l">Vendido hoje</span><span class="v">' + R(vendido) + '</span><span class="s num">' + hj.length + ' pedidos · média de ' + R(hj.length ? vendido / hj.length : 0) + '</span></div>' +
+    '<div class="card kpi"><span class="l">Já entrou no caixa</span><span class="v">' + R(entrou) + '</span><span class="s">' + pct + '% do vendido hoje, mais fiado recebido</span><div class="bar" style="background:#F1E3B8"><div style="width:' + Math.min(100, pct) + '%"></div></div></div>' +
+    '<div class="card kpi"><span class="l">Ficou para receber hoje</span><span class="v" style="color:#8A5A00">' + R(ficou) + '</span><span class="s">' + hjPrazo.filter((p) => p.pagoValor < p.valor).length + ' pedidos no fiado ou na conta da empresa</span></div>' +
+    '<div class="card kpi dark"><span class="l">Total que os clientes devem</span><span class="v">' + R(total) + '</span><span class="s">' + dev.length + ' contas · <b style="color:#FFB4A6">' + atras.length + ' atrasadas</b></span><a href="#receber" style="color:var(--gold);font-weight:600;font-size:14px">Ver quem deve →</a></div>' +
+  '</section>' +
+  '<section class="grid2">' +
+    '<div class="card"><div class="card-head"><h2>Vendas da semana</h2><div class="legend"><span><i class="sw" style="background:var(--ink)"></i>Já pago</span><span><i class="sw" style="background:var(--gold)"></i>Ainda em aberto</span></div></div>' +
+      '<div class="chart" role="img" aria-label="Vendas de segunda a sexta">' + bars + '</div><div class="chart-x" style="margin-top:8px">' + nomesDia + '</div>' +
+      '<p style="margin:14px 0 0;font-size:14px;color:var(--text2)">Na semana: <b>' + R(semV) + '</b> vendidos, <b>' + R(semP) + '</b> já pagos e <b style="color:#8A5A00">' + R(semV - semP) + '</b> em aberto.</p></div>' +
+    '<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Como entrou o dinheiro hoje</h2>' +
+      '<div style="display:flex;height:18px;border-radius:999px;overflow:hidden;gap:2px" role="img" aria-label="Formas de pagamento"><div style="width:' + fPct(pf.pix) + '%;background:var(--ink)"></div><div style="width:' + fPct(pf.dinheiro) + '%;background:#C98F00"></div><div style="width:' + fPct(pf.cartao) + '%;background:#F2D78A"></div></div>' +
+      [['pix','Pix','var(--ink)'],['dinheiro','Dinheiro','#C98F00'],['cartao','Cartão','#F2D78A']].map((f) => '<div style="display:flex;gap:10px;align-items:center;font-size:14px"><i class="sw" style="background:' + f[2] + ';border:1px solid #C9B06A"></i><span class="grow">' + f[1] + '</span><b class="num">' + R(pf[f[0]]) + '</b><span class="num" style="width:40px;text-align:right;color:var(--muted)">' + fPct(pf[f[0]]) + '%</span></div>').join('') +
+      '<h3 style="font-size:15px;font-weight:600;border-top:1px solid var(--line3);padding-top:12px">De onde vieram os pedidos</h3>' +
+      Object.keys(CANAIS).map((k) => '<div class="hbar"><span>' + CANAIS[k] + '</span><div class="track"><div style="width:' + Math.round((canal[k] || 0) / maxC * 100) + '%;background:var(--ink)"></div></div><b class="num" style="text-align:right">' + (canal[k] || 0) + '</b></div>').join('') +
+    '</div>' +
+  '</section>' +
+  '<section class="grid2">' +
+    '<div class="card"><div class="card-head"><h2>Quem mais deve</h2><a href="#receber" style="font-weight:600;font-size:14px">Ver todos (' + dev.length + ')</a></div>' +
+      (quem.length ? quem.map((c) => '<div class="list-row"><div class="grow"><button class="namebtn" data-act="abrirConta" data-conta="' + c.key + '">' + esc(c.nome) + '</button><div class="sub">' + c.abertos.length + ' almoços · o mais antigo há ' + c.dias + ' dias</div></div>' + chipSit(c) + '<b class="num" style="width:96px;text-align:right">' + R(c.aberto) + '</b><button class="btn sm dark" data-act="modalPagar" data-conta="' + c.key + '">Recebi</button></div>').join('') : '<p class="empty">Ninguém devendo. Tudo pago!</p>') +
+    '</div>' +
+    '<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Mais pedidos hoje</h2>' +
+      top.map((t) => '<div class="hbar"><span>' + esc(t[0]) + '</span><div class="track"><div style="width:' + Math.round(t[1] / maxR * 100) + '%"></div></div><b class="num" style="text-align:right">' + t[1] + '</b></div>').join('') +
+      '<h3 style="font-size:15px;font-weight:600;border-top:1px solid var(--line3);padding-top:12px">Últimas movimentações</h3><div class="feed">' +
+      S.log.slice(0, 6).map((l) => '<div><time>' + hhmm(l.hora) + '</time><span>' + esc(l.texto) + '</span></div>').join('') + '</div>' +
+    '</div>' +
+  '</section>';
+};
+
+VIEWS.receber = function () {
+  const dev = devedores();
+  const total = soma(dev, (c) => c.aberto);
+  const atras = dev.filter((c) => c.sit === 'atrasado');
+  const hoje = dev.filter((c) => c.sit === 'hoje');
+  const emdia = dev.filter((c) => c.sit === 'emdia');
+  const recebSem = soma(S.pagamentos.filter((p) => SEMANA.includes(p.data)), (p) => p.valor);
+  const nRecSem = S.pagamentos.filter((p) => SEMANA.includes(p.data)).length;
+  const faixas = [[0,7],[8,15],[16,999]].map((f) => { const cs = dev.filter((c) => c.dias >= f[0] && c.dias <= f[1]); return {v: soma(cs, (c) => c.aberto), n: cs.length}; });
+  const fp = (v) => total ? Math.round(v / total * 100) : 0;
+  const F = S.ui.filtro, B = S.ui.busca.trim().toLowerCase();
+  let lista = dev.filter((c) => F === 'todos' || c.sit === F);
+  const BD = soDig(B);
+  if (B) lista = lista.filter((c) => (c.nome + ' ' + c.tel).toLowerCase().includes(B) || (BD.length >= 3 && (soDig(c.tel).includes(BD) || soDig(c.obj.cpf).includes(BD))) || (c.tipo === 'empresa' && S.clientes.some((f) => f.empresaId === c.id && f.nome.toLowerCase().includes(B))));
+  const ordem = {atrasado: 0, hoje: 1, emdia: 2};
+  lista.sort((a, b) => ordem[a.sit] - ordem[b.sit] || b.dias - a.dias);
+  const fchip = (id, txt, n) => '<button class="fchip" aria-pressed="' + (F === id) + '" data-act="filtro" data-f="' + id + '">' + txt + ' · ' + n + '</button>';
+  return topo('A receber (fiado)', 'Quem levou o almoço e ainda não pagou, do mais atrasado ao mais recente.') +
+  '<section class="kpis">' +
+    '<div class="card kpi dark"><span class="l">Total em aberto</span><span class="v">' + R(total) + '</span><span class="s">' + dev.length + ' contas</span></div>' +
+    '<div class="card kpi"><span class="l">Atrasados (mais de 7 dias)</span><span class="v" style="color:var(--bad)">' + R(soma(atras, (c) => c.aberto)) + '</span><span class="s">' + atras.length + ' contas</span></div>' +
+    '<div class="card kpi"><span class="l">Combinado para hoje</span><span class="v" style="color:var(--gold-ink)">' + R(soma(hoje, (c) => c.aberto)) + '</span><span class="s">' + hoje.length + ' conta(s) que acertam na sexta</span></div>' +
+    '<div class="card kpi"><span class="l">Fiado recebido nesta semana</span><span class="v" style="color:var(--ok)">' + R(recebSem) + '</span><span class="s">' + nRecSem + ' pagamentos</span></div>' +
+  '</section>' +
+  '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2 style="font-size:17px">Há quanto tempo o dinheiro está na rua</h2>' +
+    '<div style="display:flex;height:22px;border-radius:999px;overflow:hidden;gap:3px;background:var(--line3)" role="img" aria-label="Divisão por tempo em aberto"><div style="width:' + fp(faixas[0].v) + '%;background:#F2D78A"></div><div style="width:' + fp(faixas[1].v) + '%;background:#C98F00"></div><div style="width:' + fp(faixas[2].v) + '%;background:var(--bad)"></div></div>' +
+    '<div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;font-size:14px">' +
+      '<div><i class="sw" style="background:#F2D78A;border:1px solid #C9B06A"></i><b class="num">Até 7 dias · ' + R(faixas[0].v) + '</b><div class="sub">' + faixas[0].n + ' contas · normal</div></div>' +
+      '<div><i class="sw" style="background:#C98F00"></i><b class="num">8 a 15 dias · ' + R(faixas[1].v) + '</b><div class="sub">' + faixas[1].n + ' contas · mandar lembrete</div></div>' +
+      '<div><i class="sw" style="background:var(--bad)"></i><b class="num">Mais de 15 dias · ' + R(faixas[2].v) + '</b><div class="sub">' + faixas[2].n + ' contas · cobrar e pausar o fiado</div></div>' +
+    '</div></section>' +
+  '<section class="card" style="padding:0">' +
+    '<div class="toolbar"><div class="chips" role="group" aria-label="Filtrar">' + fchip('todos','Todos',dev.length) + fchip('atrasado','Atrasados',atras.length) + fchip('hoje','Vence hoje',hoje.length) + fchip('emdia','Em dia',emdia.length) + '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><label for="busca" class="lbl" style="position:absolute;left:-9999px">Buscar cliente</label><input id="busca" class="inp" style="width:230px" type="search" placeholder="Nome, WhatsApp ou CPF" value="' + esc(S.ui.busca) + '" data-inp="busca">' +
+      '<button class="btn gold" data-act="lote"' + (atras.length ? '' : ' disabled') + '>' + ico('lembretes', 18) + 'Lembrar os ' + atras.length + ' atrasados</button></div></div>' +
+    (lista.length ? '<div class="tw"><table class="t" style="min-width:900px"><thead><tr><th style="padding-left:20px">Cliente</th><th class="r">Em aberto</th><th>Almoços</th><th>Mais antigo</th><th>Situação</th><th>Último lembrete</th><th class="r" style="padding-right:20px">Ações</th></tr></thead><tbody>' +
+      lista.map((c) => { const ul = c.lem[c.lem.length - 1]; return '<tr><td style="padding-left:20px"><button class="namebtn" data-act="abrirConta" data-conta="' + c.key + '">' + esc(c.nome) + '</button><div class="sub">' + esc(c.sub) + '</div></td><td class="r num"><b>' + R(c.aberto) + '</b></td><td class="num">' + c.abertos.length + '</td><td>' + (c.dias === 0 ? 'hoje' : 'há ' + c.dias + ' dias') + '</td><td>' + chipSit(c) + '</td><td' + (!ul && c.sit === 'atrasado' ? ' style="color:var(--bad);font-weight:600"' : '') + '>' + (ul ? dm(ul.data) + ' · ' + c.lem.length + ' enviado' + (c.lem.length > 1 ? 's' : '') : (c.sit === 'atrasado' ? 'Nunca' : '—')) + '</td><td style="padding-right:20px"><div class="row-actions"><button class="btn sm" data-act="modalLembrar" data-conta="' + c.key + '">Lembrar</button><button class="btn sm dark" data-act="modalPagar" data-conta="' + c.key + '">Recebi</button></div></td></tr>'; }).join('') +
+      '</tbody></table></div>' : '<p class="empty">Nenhuma conta nesse filtro.</p>') +
+    '<div style="padding:14px 20px;border-top:1px solid var(--line3);font-size:14px;color:var(--muted)">“Recebi” pergunta o valor e a forma e quita primeiro os almoços mais antigos.</div>' +
+  '</section>';
+};
+
+VIEWS.clientes = function () {
+  const q = S.ui.buscaCli || '';
+  const pessoas = S.clientes.filter((c) => !c.empresaId);
+  const lista = q.trim() ? buscaClientes(q, false) : pessoas;
+  const nc = S.ui.nc || {nome: '', tel: '', cpf: '', endereco: '', fiado: true, limite: '150', erro: '', dup: null};
+  S.ui.nc = nc;
+  const linhas = lista.map((c) => {
+    const ct = conta('cliente:' + c.id);
+    return '<tr><td style="padding-left:20px"><button class="namebtn" data-act="abrirConta" data-conta="cliente:' + c.id + '">' + esc(c.nome) + '</button><div class="sub">desde ' + esc(c.desde || '—') + '</div></td>' +
+      '<td class="num">' + (c.tel ? esc(c.tel) : '<span class="sub">não informado</span>') + '</td>' +
+      '<td class="num" style="font-family:ui-monospace,monospace">' + (c.cpf ? mascaraCPF(c.cpf) : '<span class="sub" style="font-family:var(--body)">não informado</span>') + '</td>' +
+      '<td class="r num">' + (ct.aberto > 0.001 ? '<b>' + R(ct.aberto) + '</b>' : '<span class="sub">—</span>') + '</td>' +
+      '<td>' + (ct.aberto > 0.001 ? chipSit(ct) : '<span class="chip n">Sem dívida</span>') + '</td>' +
+      '<td style="padding-right:20px">' + (c.fiado ? '<span class="chip ok">Liberado até ' + R(c.limite) + '</span>' : '<span class="chip bad">Pausado</span>') + '</td></tr>';
+  }).join('');
+  return topo('Clientes', 'Cada cliente é identificado pelo WhatsApp ou pelo CPF. É assim que o sistema sabe quem pediu e quem está devendo.') +
+  '<div class="split"><div class="main"><section class="card" style="padding:0">' +
+    '<div class="toolbar"><div class="field" style="flex:1 1 260px"><label for="buscaCli">Buscar por nome, WhatsApp ou CPF</label><input id="buscaCli" class="inp" type="search" placeholder="Ex.: 99999-0101 ou 123.456.789-09" value="' + esc(q) + '" data-inp="buscaCli"></div><span class="sub">' + lista.length + ' de ' + pessoas.length + ' clientes</span></div>' +
+    (lista.length ? '<div class="tw"><table class="t" style="min-width:820px"><thead><tr><th style="padding-left:20px">Cliente</th><th>WhatsApp</th><th>CPF</th><th class="r">Em aberto</th><th>Situação</th><th style="padding-right:20px">Fiado</th></tr></thead><tbody>' + linhas + '</tbody></table></div>'
+      : '<div class="empty">Ninguém com esse nome, WhatsApp ou CPF. <button class="link" data-act="cadastrarDaBusca">Cadastrar agora</button></div>') +
+  '</section><p class="note" style="margin:0">Funcionários de empresas ficam na tela <a href="#empresa">Empresas</a>, ligados ao CPF.</p></div>' +
+  '<div class="aside"><form class="card" style="border:2px solid var(--ink);display:flex;flex-direction:column;gap:12px" data-form="cliente"><h2>Cadastrar cliente</h2>' +
+    '<div class="field"><label for="nc-nome">Nome</label><input id="nc-nome" class="inp" value="' + esc(nc.nome) + '" data-inp="nc" data-k="nome"></div>' +
+    '<div class="field"><label for="nc-tel">WhatsApp</label><input id="nc-tel" class="inp num" type="tel" inputmode="numeric" placeholder="(81) 99999-9999" value="' + esc(nc.tel) + '" data-inp="nc" data-k="tel"></div>' +
+    '<div class="field"><label for="nc-cpf">CPF <span class="sub" style="font-weight:400">(opcional se tiver WhatsApp)</span></label><input id="nc-cpf" class="inp num" inputmode="numeric" placeholder="000.000.000-00" value="' + esc(nc.cpf) + '" data-inp="nc" data-k="cpf"></div>' +
+    '<div class="field"><label for="nc-end">Endereço de entrega</label><input id="nc-end" class="inp" value="' + esc(nc.endereco) + '" data-inp="nc" data-k="endereco"></div>' +
+    '<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px"><input id="nc-fiado" type="checkbox" style="width:22px;height:22px;accent-color:var(--ink)" data-chg="ncFiado"' + (nc.fiado ? ' checked' : '') + '><span><b>Pode pedir no fiado</b></span></label>' +
+    (nc.fiado ? '<div class="field"><label for="nc-lim">Limite de fiado (R$)</label><input id="nc-lim" class="inp num" type="number" min="0" step="10" value="' + esc(nc.limite) + '" data-inp="nc" data-k="limite"></div>' : '') +
+    (nc.erro ? '<div class="alert bad" role="alert"><span>' + esc(nc.erro) + (nc.dup ? ' <button type="button" class="link" data-act="abrirConta" data-conta="cliente:' + nc.dup + '">Abrir cadastro</button>' : '') + '</span></div>' : '') +
+    '<button type="submit" class="btn dark wide">Cadastrar</button>' +
+    '<p class="sub" style="margin:0">Precisa de WhatsApp ou CPF (de preferência os dois: o WhatsApp é para onde vão os lembretes). Para testar, use o CPF 161.803.398-05.</p></form></div></div>';
+};
+
+VIEWS.cliente = function () {
+  const c = cliente(S.ui.clienteId) || cliente('c1');
+  if (c.empresaId) { S.ui.empresaId = c.empresaId; return VIEWS.empresa(); }
+  const ct = conta('cliente:' + c.id);
+  const uso = c.limite ? Math.min(100, Math.round(ct.aberto / c.limite * 100)) : 0;
+  const ultPag = ct.pags.slice().sort((a, b) => b.data.localeCompare(a.data))[0];
+  const hist = ct.pags.map((p) => ({data: p.data, hora: p.hora, cor: 'var(--ok)', t: '<b>' + dm(p.data) + ' · Pagou ' + R(p.valor) + ' (' + FORMAS[p.forma] + ')</b><div class="sub">Recebido por ' + esc(p.quem || 'Gerente') + '</div>'}))
+    .concat(ct.lem.map((l) => ({data: l.data, hora: l.hora, cor: 'var(--gold)', t: '<b>' + dm(l.data) + ' · Lembrete enviado no WhatsApp</b> (' + ({amigavel:'amigável',prazo:'com prazo',ultimo:'último aviso'}[l.tom]) + ')' + (l.resposta ? '<div class="sub">Respondeu: “' + esc(l.resposta) + '”</div>' : '')})))
+    .sort((a, b) => (b.data + hhmm(b.hora)).localeCompare(a.data + hhmm(a.hora)));
+  const opcoesCli = S.clientes.filter((x) => !x.empresaId).map((x) => '<option value="' + x.id + '"' + (x.id === c.id ? ' selected' : '') + '>' + esc(x.nome) + '</option>').join('');
+  return '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between"><a href="#receber" style="font-weight:600;font-size:14px">← Voltar para A receber</a><div class="field" style="flex-direction:row;align-items:center;gap:8px"><label for="trocaCli" style="font-size:13px">Ver outro cliente</label><select id="trocaCli" class="inp" style="width:220px" data-chg="trocaCli">' + opcoesCli + '</select></div></div>' +
+  topo(esc(c.nome), 'WhatsApp ' + esc(c.tel || 'não informado') + ' · ' + (c.cpf ? 'CPF ' + mascaraCPF(c.cpf) : 'sem CPF') + ' · ' + esc(c.endereco || 'sem endereço') + ' · cliente desde ' + esc(c.desde),
+    '<button class="btn" data-act="modalLembrar" data-conta="' + ct.key + '"' + (ct.aberto > 0 ? '' : ' disabled') + '>' + ico('lembretes', 18) + 'Enviar lembrete</button>') +
+  '<div class="split"><div class="main">' +
+    '<section class="kpis">' +
+      '<div class="card kpi"><span class="l">Deve hoje</span><span class="v" style="color:' + (ct.aberto > 0 ? 'var(--bad)' : 'var(--ok)') + '">' + R(ct.aberto) + '</span><span class="s">' + (ct.abertos.length ? ct.abertos.length + ' almoços · desde ' + dm(ct.antigo) : 'Nada em aberto') + '</span></div>' +
+      '<div class="card kpi"><span class="l">Limite de fiado</span><span style="font-size:20px;font-weight:700" class="num">' + R(ct.aberto) + ' de ' + R(c.limite) + '</span><div class="bar"><div style="width:' + uso + '%;background:' + (uso >= 90 ? 'var(--bad)' : 'var(--ink)') + '"></div></div><span class="s" style="' + (uso >= 90 ? 'color:var(--bad);font-weight:600' : '') + '">' + (uso >= 100 ? 'Passou do limite' : uso >= 90 ? 'Mais um almoço passa do limite' : 'Ainda cabe ' + R(c.limite - ct.aberto)) + '</span></div>' +
+      '<div class="card kpi"><span class="l">Último pagamento</span><span style="font-size:20px;font-weight:700">' + (ultPag ? dm(ultPag.data) + ' · ' + R(ultPag.valor) : 'Nenhum registrado') + '</span><span class="s">' + (ultPag ? FORMAS[ultPag.forma] : '') + '</span></div>' +
+    '</section>' +
+    '<section class="card" style="padding:0"><div class="card-head" style="padding:18px 20px 0"><h2>Almoços em aberto</h2><span class="sub">do mais antigo ao mais novo</span></div>' +
+      (ct.abertos.length ? '<div class="tw"><table class="t" style="min-width:560px"><thead><tr><th style="padding-left:20px">Data</th><th>Pedido</th><th>Como pediu</th><th class="r" style="padding-right:20px">Falta pagar</th></tr></thead><tbody>' +
+        ct.abertos.map((p) => '<tr><td style="padding-left:20px">' + DIAS[dow(p.data)].slice(0,3) + ', ' + dm(p.data) + '</td><td>' + TAMANHOS[p.tamanho].nome + ' · ' + esc(p.misturas.join(' + ')) + (Object.keys(p.extras).length ? ' + bebida' : '') + '</td><td>' + CANAIS[p.canal] + '</td><td class="r num" style="padding-right:20px">' + R(p.valor - p.pagoValor) + (p.pagoValor > 0 ? '<div class="sub">de ' + R(p.valor) + '</div>' : '') + '</td></tr>').join('') +
+        '<tr class="total"><td colspan="3" style="padding-left:20px">Total em aberto</td><td class="r num" style="padding-right:20px">' + R(ct.aberto) + '</td></tr></tbody></table></div>' : '<p class="empty">Tudo pago. Nenhum almoço em aberto.</p>') +
+    '</section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Histórico</h2>' +
+      (hist.length ? hist.map((h) => '<div style="display:flex;gap:12px;font-size:14px"><span style="width:10px;height:10px;border-radius:50%;background:' + h.cor + ';margin-top:6px;flex:none"></span><div>' + h.t + '</div></div>').join('') : '<p class="sub">Sem pagamentos ou lembretes registrados.</p>') +
+    '</section>' +
+  '</div><div class="aside">' +
+    formPagamento(ct) +
+    '<section class="card" style="display:flex;flex-direction:column;gap:14px"><h2>Regras deste cliente</h2>' +
+      '<label style="display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14px"><span><b>Pode pedir no fiado</b><span class="sub" style="display:block">Desligado: só pedido pago na hora</span></span><input id="r-fiado" type="checkbox" style="width:22px;height:22px;accent-color:var(--ink)" data-chg="regraFiado"' + (c.fiado ? ' checked' : '') + '></label>' +
+      '<div class="field"><label for="r-limite">Limite de fiado (R$)</label><input id="r-limite" class="inp num" type="number" min="0" step="10" value="' + c.limite + '" data-chg="regraLimite"></div>' +
+      '<div class="field"><label for="r-acerto">Acerto combinado</label><select id="r-acerto" class="inp" data-chg="regraAcerto"><option value=""' + (c.acerto ? '' : ' selected') + '>Sem data combinada</option><option value="sexta"' + (c.acerto === 'sexta' ? ' selected' : '') + '>Toda sexta-feira</option></select></div>' +
+    '</section>' +
+  '</div></div>';
+};
+
+function formPagamento(ct) {
+  const f = S.ui.pg && S.ui.pg.conta === ct.key ? S.ui.pg : {conta: ct.key, valor: ct.aberto ? ct.aberto.toFixed(2).replace('.', ',') : '', forma: 'pix', erro: ''};
+  S.ui.pg = f;
+  return '<form class="card" style="border:2px solid var(--ink);display:flex;flex-direction:column;gap:14px" data-form="pagar"><h2>Registrar pagamento</h2>' +
+    '<div class="field"><label for="pg-valor">Quanto pagou? (R$)</label><input id="pg-valor" class="inp num" inputmode="decimal" style="font-size:20px;font-weight:700;min-height:50px" value="' + esc(f.valor) + '" data-inp="pgValor"' + (ct.aberto ? '' : ' disabled') + '>' +
+    '<div class="opts"><button type="button" class="opt" data-act="pgTudo" data-conta="' + ct.key + '"' + (ct.aberto ? '' : ' disabled') + '>Tudo (' + R(ct.aberto) + ')</button>' + (ct.aberto > 50 ? '<button type="button" class="opt" data-act="pgMetade" data-conta="' + ct.key + '">Metade (' + R(Math.round(ct.aberto / 2)) + ')</button>' : '') + '</div></div>' +
+    '<div class="field"><span class="lbl">Como pagou?</span><div class="opts" role="group" aria-label="Forma de pagamento">' + ['pix','dinheiro','cartao'].map((k) => '<button type="button" class="opt" style="flex:1" aria-pressed="' + (f.forma === k) + '" data-act="pgForma" data-forma="' + k + '">' + FORMAS[k] + '</button>').join('') + '</div></div>' +
+    (f.erro ? '<div class="alert bad" role="alert">' + esc(f.erro) + '</div>' : '') +
+    '<p class="note" style="margin:0">Pagamento parcial quita primeiro os almoços mais antigos. O valor entra no caixa de hoje.</p>' +
+    '<button type="submit" class="btn gold wide"' + (ct.aberto ? '' : ' disabled') + '>Confirmar recebimento</button></form>';
+}
+
+VIEWS.empresa = function () {
+  const e = empresa(S.ui.empresaId) || S.empresas[0];
+  const ct = conta('empresa:' + e.id);
+  const funcs = S.clientes.filter((c) => c.empresaId === e.id);
+  const uso = Math.min(100, Math.round(ct.aberto / e.limite * 100));
+  const nf = S.ui.nf || {nome:'', cpf:'', setor:'', andar:'', tel:'', erro:''};
+  S.ui.nf = nf;
+  const linhas = funcs.map((f) => {
+    const ps = ct.abertos.filter((p) => p.clienteId === f.id);
+    return '<tr' + (f.autorizado ? '' : ' style="color:var(--muted)"') + '><td style="padding-left:20px"><b>' + esc(f.nome) + '</b><div class="sub">' + esc(f.obs || f.tel) + '</div></td><td class="num" style="font-family:ui-monospace,monospace">' + mascaraCPF(f.cpf) + '</td><td>' + esc(f.setor) + ' · ' + esc(f.andar) + '</td><td class="num">' + ps.length + '</td><td class="r num"><b>' + R(soma(ps, (p) => p.valor - p.pagoValor)) + '</b></td><td style="padding-right:20px"><label style="display:flex;align-items:center;gap:8px;min-height:40px"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--ink)" data-chg="autorizar" data-id="' + f.id + '"' + (f.autorizado ? ' checked' : '') + '>' + (f.autorizado ? 'Autorizado' : 'Bloqueado') + '</label></td></tr>';
+  }).join('');
+  return '<a href="#receber" style="font-weight:600;font-size:14px;align-self:flex-start">← Voltar para A receber</a>' +
+  topo(esc(e.nome), 'Conta da empresa · CNPJ ' + e.cnpj + ' · quem paga: ' + esc(e.responsavel) + ' (' + e.tel + ')',
+    '<button class="btn" data-act="modalExtrato" data-conta="' + ct.key + '">' + ico('lembretes', 18) + 'Enviar extrato</button><button class="btn" data-act="modalLembrar" data-conta="' + ct.key + '"' + (ct.aberto ? '' : ' disabled') + '>Lembrar</button><button class="btn gold" data-act="modalPagar" data-conta="' + ct.key + '"' + (ct.aberto ? '' : ' disabled') + '>Registrar pagamento</button>') +
+  '<section class="kpis">' +
+    '<div class="card kpi dark"><span class="l">Empresa deve</span><span class="v">' + R(ct.aberto) + '</span><span class="s">' + ct.abertos.length + ' almoços' + (ct.antigo ? ' desde ' + dm(ct.antigo) : '') + '</span></div>' +
+    '<div class="card kpi"><span class="l">Acerto combinado</span><span style="font-size:20px;font-weight:700;color:var(--gold-ink)">Toda sexta' + (ct.sit === 'hoje' ? ' · vence hoje' : '') + '</span><span class="s">Último: ' + (ct.pags.length ? dm(ct.pags[ct.pags.length - 1].data) + ' · ' + R(ct.pags[ct.pags.length - 1].valor) : '—') + '</span></div>' +
+    '<div class="card kpi"><span class="l">Limite da empresa</span><span style="font-size:20px;font-weight:700" class="num">' + R(ct.aberto) + ' de ' + R(e.limite) + '</span><div class="bar"><div style="width:' + uso + '%"></div></div></div>' +
+    '<div class="card kpi"><span class="l">Funcionários autorizados</span><span class="v">' + funcs.filter((f) => f.autorizado).length + '</span><span class="s">identificados pelo CPF</span></div>' +
+  '</section>' +
+  '<div class="split"><div class="main"><section class="card" style="padding:0"><div class="card-head" style="padding:18px 20px 0"><h2>Quem consumiu na conta da empresa</h2><span class="sub">CPF aparece incompleto; o número inteiro só para o dono</span></div>' +
+    '<div class="tw"><table class="t" style="min-width:700px"><thead><tr><th style="padding-left:20px">Funcionário</th><th>CPF</th><th>Setor · andar</th><th>Almoços</th><th class="r">Em aberto</th><th style="padding-right:20px">Pode pedir na conta</th></tr></thead><tbody>' + linhas +
+    '<tr class="total"><td colspan="3" style="padding-left:20px">Total da empresa</td><td class="num">' + ct.abertos.length + '</td><td class="r num">' + R(ct.aberto) + '</td><td></td></tr></tbody></table></div></section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:10px;font-size:14px;color:var(--text2)"><h2 style="color:var(--ink)">Como o funcionário é reconhecido</h2>' +
+      ['No site, em “É para empresa?”, ele marca Sim e digita o CPF (só na primeira vez).','Se o CPF está nesta lista e autorizado, aparece a forma de pagamento <b>Conta da empresa</b>.','CPF fora da lista ou bloqueado: só Pix, cartão ou dinheiro.','Na sexta, a empresa recebe o extrato separado por funcionário e paga tudo de uma vez.'].map((t, i) => '<div style="display:flex;gap:10px"><b style="flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold);font-size:12px;display:flex;align-items:center;justify-content:center">' + (i + 1) + '</b><span>' + t + '</span></div>').join('') +
+    '</section></div>' +
+    '<div class="aside"><form class="card" style="border:2px solid var(--ink);display:flex;flex-direction:column;gap:12px" data-form="funcionario"><h2>Autorizar funcionário</h2>' +
+      '<div class="field"><label for="nf-nome">Nome</label><input id="nf-nome" class="inp" value="' + esc(nf.nome) + '" data-inp="nf" data-k="nome"></div>' +
+      '<div class="field"><label for="nf-cpf">CPF</label><input id="nf-cpf" class="inp num" inputmode="numeric" placeholder="000.000.000-00" value="' + esc(nf.cpf) + '" data-inp="nf" data-k="cpf"></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="field"><label for="nf-setor">Setor</label><input id="nf-setor" class="inp" value="' + esc(nf.setor) + '" data-inp="nf" data-k="setor"></div><div class="field"><label for="nf-andar">Andar</label><input id="nf-andar" class="inp" value="' + esc(nf.andar) + '" data-inp="nf" data-k="andar"></div></div>' +
+      '<div class="field"><label for="nf-tel">WhatsApp</label><input id="nf-tel" class="inp" type="tel" placeholder="(81) 99999-9999" value="' + esc(nf.tel) + '" data-inp="nf" data-k="tel"></div>' +
+      (nf.erro ? '<div class="alert bad" role="alert">' + esc(nf.erro) + '</div>' : '') +
+      '<button type="submit" class="btn dark wide">Adicionar à empresa</button><p class="sub" style="margin:0">Para testar, use um CPF válido, como 935.411.347-80.</p></form></div></div>';
+};
+
+VIEWS.lembretes = function () {
+  const dev = devedores().sort((a, b) => b.dias - a.dias);
+  const hist = S.lembretes.slice().sort((a, b) => (b.data + hhmm(b.hora)).localeCompare(a.data + hhmm(a.hora)));
+  return topo('Lembretes no WhatsApp', 'A mensagem sai pronta com o valor e os almoços. No sistema de verdade, o WhatsApp abre e você só toca em Enviar.') +
+  '<div class="grid2"><section class="card"><div class="card-head"><h2>Quem precisa de lembrete</h2><button class="btn sm gold" data-act="lote"' + (dev.some((c) => c.sit === 'atrasado') ? '' : ' disabled') + '>Lembrar todos os atrasados</button></div>' +
+    (dev.length ? dev.map((c) => { const ul = c.lem[c.lem.length - 1]; return '<div class="list-row"><div class="grow"><b>' + esc(c.nome) + '</b><div class="sub">' + R(c.aberto) + ' · há ' + c.dias + ' dias · ' + (ul ? 'último lembrete ' + dm(ul.data) : 'nunca lembrado') + '</div></div>' + chipSit(c) + '<button class="btn sm" data-act="modalLembrar" data-conta="' + c.key + '">Escrever</button></div>'; }).join('') : '<p class="empty">Ninguém devendo.</p>') +
+  '</section><section class="card"><h2 style="margin-bottom:10px">Lembretes enviados</h2>' +
+    (hist.length ? '<div class="tw"><table class="t"><thead><tr><th>Quando</th><th>Para</th><th>Tom</th></tr></thead><tbody>' + hist.map((l) => '<tr><td class="num">' + dm(l.data) + ' ' + hhmm(l.hora) + '</td><td>' + esc(conta(l.conta).nome) + '</td><td>' + ({amigavel:'Amigável',prazo:'Com prazo',ultimo:'Último aviso'}[l.tom]) + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="empty">Nenhum lembrete ainda.</p>') +
+  '</section></div>' +
+  '<section class="card" style="border-style:dashed;display:flex;flex-direction:column;gap:6px"><h2>Lembrete automático <span class="chip n" style="vertical-align:3px">Etapa 2 · opcional</span></h2><p style="margin:0;color:var(--text2)">Envia sozinho, sem ninguém tocar em nada. Precisa do WhatsApp Business oficial (Meta), com custo por mensagem e textos aprovados antes.</p></section>';
+};
+
+const acabou = (n) => (S.acabou || []).includes(n);
+function cardapioSite() {
+  const menu = CARDAPIO[dow(HOJE)] || [];
+  const diaNome = DIAS[dow(HOJE)].toLowerCase();
+  const item = (grupo, nome, info, preco, q, foraDoDia) => {
+    const on = grupo === 'mis' ? S.disponivel.includes(nome) : !acabou(nome);
+    const sub = foraDoDia || (on ? info || '' : 'Acabou hoje');
+    return '<button type="button" class="c-opt" aria-pressed="' + (on && !foraDoDia) + '" data-act="dispItem" data-g="' + grupo + '" data-n="' + esc(nome) + '"' + (foraDoDia ? ' disabled' : '') + (on || foraDoDia ? '' : ' style="opacity:.55"') + '><span class="c-mk' + (q ? ' q' : '') + '"></span><span class="c-txt"><b' + (on ? '' : ' style="text-decoration:line-through"') + '>' + esc(nome) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (preco ? '<span class="c-pr">' + preco + '</span>' : '') + '</button>';
+  };
+  const grp = (t, html, cls) => '<span class="c-grp">' + t + '</span><div class="c-opts ' + (cls || 'three') + '">' + html + '</div>';
+  return '<div class="sitebox"><div style="text-align:center;margin-bottom:4px"><span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600">Passo a passo</span><div class="c-title" style="font-size:34px">Monte seu Almoço</div><p style="margin:0;color:#d4d4d4;font-size:13px">Cardápio de ' + diaNome + ', ' + dm(HOJE) + ' · como o cliente vê no site</p></div>' +
+    grp('Tamanhos', Object.keys(TAMANHOS).map((k) => '<div class="c-opt" style="cursor:default"><span class="c-txt"><b>' + TAMANHOS[k].nome + '</b><small>' + TAMANHOS[k].desc + '</small></span><span class="c-pr">' + R(TAMANHOS[k].preco) + '</span></div>').join(''), 'four') +
+    grp('Acompanhamentos de ' + diaNome + ' · o cliente escolhe até 2', menu.map((m) => item('mis', m, 'Disponível', '', true)).join('')) +
+    grp('Feijão · o cliente escolhe 1', FEIJOES.map((f) => item('out', f.nome, 'Disponível', '', false, disponivelNoDia(f, HOJE) ? '' : 'Só quarta e sexta')).join(''), 'four') +
+    grp('Arroz e outros', OUTROS.map((o) => item('out', o, 'Disponível', '', true)).join(''), 'four') +
+    grp('Opções especiais', ESPECIAIS.map((e) => item('out', e.nome, 'Todo dia', '', true, disponivelNoDia(e, HOJE) ? '' : 'Só terça e quinta')).join('')) +
+    grp('Verduras e legumes', VERDURAS.map((v) => item('out', v, '', '', true)).join(''), 'four') +
+    grp('Bebidas e extras', EXTRAS.map((x) => item('out', x.nome, x.det, R(x.preco), true)).join('')) +
+    '<p style="margin:14px 0 0;font-size:13px;color:#d4d4d4">Entrega ' + R(TAXA) + ' · Retirada no restaurante sem taxa</p></div>';
+}
+function msgCardapio() {
+  const menu = (CARDAPIO[dow(HOJE)] || []).filter((m) => S.disponivel.includes(m));
+  const fj = FEIJOES.filter((f) => disponivelNoDia(f, HOJE) && !acabou(f.nome)).map((f) => f.nome.replace('Feijão ', ''));
+  const ou = OUTROS.concat(ESPECIAIS.filter((e) => disponivelNoDia(e, HOJE)).map((e) => e.nome)).filter((x) => !acabou(x));
+  const vd = VERDURAS.filter((v) => !acabou(v));
+  return 'Bom dia! Cardápio de hoje no Restaurante Pinheiro (sexta, 04/12):\n\n' + menu.join('\n') + '\n(escolha até 2)\n\nFeijão: ' + fj.join(', ') + '\n' + ou.join(', ') + '\nSalada: ' + vd.join(', ').toLowerCase() + '\n\nMarmita P R$ 15 · M R$ 18 · G R$ 22\nPrato no local R$ 20 · Entrega R$ 5\n\nMonte seu almoço aqui:\nrestaurante-pinheiro.pages.dev\n\nPedidos até 11h30.';
+}
+VIEWS.cardapio = function () {
+  const menu = CARDAPIO[dow(HOJE)] || [];
+  const linkHoje = pedidosHoje().filter((p) => p.canal === 'link');
+  const env = S.envio;
+  const grupos = {recentes: ['Pediram nos últimos 30 dias', 88], todos: ['Todos os cadastrados', 142], empresas: ['Escritórios e empresas', 12]};
+  const g = S.ui.grupo || 'recentes';
+  return topo('Cardápio do dia', 'Marque o que tem hoje e envie. Os pedidos do link chegam direto na cozinha.') +
+  (env ? '<section class="card kpi dark" style="flex-direction:row;flex-wrap:wrap;gap:24px;align-items:center"><div style="flex:1 1 200px"><span class="l">Enviado hoje às ' + hhmm(env.hora) + '</span><div style="font-size:18px;font-weight:600">Resultado até agora</div></div>' +
+    '<div style="flex:3 1 420px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">' +
+    [['receberam', env.n], ['abriram o link', Math.min(env.n, Math.round(linkHoje.length * 1.3))], ['fizeram o pedido', linkHoje.length]].map((x) => '<div><div class="num" style="font-size:28px;font-weight:700;color:var(--gold)">' + x[1] + '</div><div style="font-size:13px">' + x[0] + '</div><div style="height:8px;width:' + Math.round(x[1] / env.n * 100) + '%;background:var(--gold);border-radius:999px;margin-top:6px"></div></div>').join('') + '</div></section>' : '') +
+  '<section class="card" style="display:flex;flex-direction:column;gap:14px"><div class="card-head" style="margin:0"><h2>1. O que tem hoje</h2><span class="sub">Igual ao “Monte seu Almoço” do site. Toque num item para marcar que acabou hoje.</span></div>' +
+    cardapioSite() + '</section>' +
+  '<div class="grid2"><section class="card" style="display:flex;flex-direction:column;gap:14px">' +
+    '<fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:8px"><legend class="lbl" style="margin-bottom:8px">2. Para quem</legend>' +
+      Object.keys(grupos).map((k) => '<button type="button" class="opt" style="display:flex;justify-content:space-between;text-align:left" aria-pressed="' + (g === k) + '" data-act="grupo" data-g="' + k + '"><span>' + grupos[k][0] + '</span><span class="num">' + grupos[k][1] + '</span></button>').join('') + '</fieldset>' +
+  '</section>' +
+  '<section style="display:flex;flex-direction:column;gap:14px;min-width:0"><div class="wa"><div class="sub" style="color:var(--text2);margin-bottom:8px"><b>3. Mensagem</b> · muda sozinha quando você desmarca um prato</div><div class="bub">' + esc(msgCardapio()) + '</div></div>' +
+    '<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>4. Enviar</h2><p style="margin:0;font-size:14px;color:var(--text2)">Pela lista de transmissão do WhatsApp Business (grátis): o sistema copia a mensagem, você cola na lista e envia uma vez.</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn" data-act="copiar" data-txt="cardapio">Copiar mensagem</button><button class="btn gold" style="flex:1" data-act="enviarCardapio">Enviar para ' + grupos[g][1] + ' clientes (simulação)</button></div>' +
+    '<button class="link" style="align-self:flex-start" data-act="ir" data-v="celular">Ver como o cliente recebe e monta o almoço →</button></div></section></div>';
+};
+
+function etiquetaPag(p) {
+  if (p.pagamento === 'empresa') { const c = cliente(p.clienteId); const e = c && empresa(c.empresaId); return '<span class="chip warn">Conta ' + esc(e ? e.nome.replace('Escritório ', '') : 'empresa') + '</span>'; }
+  if (p.pagamento === 'fiado') return '<span class="chip warn">Fiado</span>';
+  return '<span class="chip ok">Pago · ' + FORMAS[p.pagamento] + '</span>';
+}
+VIEWS.cozinha = function () {
+  const hj = pedidosHoje().sort((a, b) => a.hora - b.hora);
+  const cols = [['novo','Novos'],['montando','Montando'],['pronto','Pronto para sair'],['saiu','Saíram']];
+  const fazer = hj.filter((p) => p.status === 'novo' || p.status === 'montando');
+  const cont = {}; fazer.forEach((p) => p.misturas.forEach((m) => { cont[m] = cont[m] || {t:0}; cont[m].t++; cont[m][p.tamanho] = (cont[m][p.tamanho] || 0) + 1; }));
+  const ticket = (p) => {
+    const c = p.clienteId ? cliente(p.clienteId) : null;
+    const e = c && c.empresaId ? empresa(c.empresaId) : null;
+    const prox = {novo: ['Começar a montar', 'btn dark'], montando: ['Pronto', 'btn gold'], pronto: [p.receber === 'entrega' ? 'Saiu para entrega' : 'Entregue', 'btn']}[p.status];
+    const ex = EXTRAS.filter((x) => p.extras[x.id]).map((x) => p.extras[x.id] + 'x ' + x.nome);
+    return '<article class="ticket ' + p.status + '"><div class="h"><b style="font-size:16px">#' + p.num + ' · ' + esc(c ? c.nome : p.nome) + '</b><span class="sub num">' + hhmm(p.hora) + '</span></div>' +
+      (e ? '<div class="sub">' + esc(e.nome) + ' · ' + esc(c.setor) + ', ' + esc(c.andar) + ' andar</div>' : '') +
+      '<div class="prato">' + (p.tamanho === 'local' ? 'Prato' : p.tamanho.toUpperCase()) + ' · ' + esc(p.misturas.join(' + ')) + '</div>' +
+      '<div>' + esc([p.feijao].concat(p.outros, p.especiais).join(', ')) + '</div>' +
+      (p.verduras.length ? '<div class="sub">Salada: ' + esc(p.verduras.join(', ')) + '</div>' : '') +
+      (ex.length ? '<div>+ ' + esc(ex.join(', ')) + '</div>' : '') +
+      (p.obs ? '<div class="obs">Obs.: ' + esc(p.obs) + '</div>' : '') +
+      '<div class="chips" style="gap:6px"><span class="chip n">' + ({entrega:'Entrega',retirada:'Retira',local:'Come aqui'}[p.receber]) + '</span>' + etiquetaPag(p) + '<span class="chip n">' + CANAIS[p.canal] + '</span></div>' +
+      (prox ? '<button class="' + prox[1] + '" data-act="avancar" data-id="' + p.id + '">' + prox[0] + '</button>' : '') + '</article>';
+  };
+  return topo('Cozinha', 'Pedidos de hoje para montar. Os do link chegam sozinhos; os de telefone e balcão entram quando o gerente anota.') +
+  '<section class="card"><h2 style="margin-bottom:12px">Quanto montar agora <span class="sub" style="font-weight:400">(novos + montando)</span></h2>' +
+    (Object.keys(cont).length ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' + Object.entries(cont).sort((a, b) => b[1].t - a[1].t).map(([m, v]) => '<div style="background:var(--paper);border-radius:12px;padding:10px 14px"><div style="font-weight:600">' + esc(m) + ' · <b class="num" style="font-size:20px">' + v.t + '</b></div><div class="sub num">' + ['p','m','g','local'].filter((t) => v[t]).map((t) => (t === 'local' ? 'Prato' : t.toUpperCase()) + ' ' + v[t]).join(' · ') + '</div></div>').join('') + '</div>' : '<p class="sub">Nada para montar agora.</p>') +
+  '</section>' +
+  '<div class="kanban">' + cols.map(([st, nome]) => {
+    let ps = hj.filter((p) => p.status === st);
+    const n = ps.length;
+    if (st === 'saiu') ps = ps.slice(-6).reverse();
+    return '<section class="kcol"><h2>' + nome + ' <span class="kcount num">' + n + '</span></h2>' + (ps.length ? ps.map(ticket).join('') : '<p class="sub">Nenhum.</p>') + (st === 'saiu' && n > 6 ? '<p class="sub">+ ' + (n - 6) + ' pedidos anteriores</p>' : '') + '</section>';
+  }).join('') + '</div>';
+};
+
+function blocoCliente(f, c) {
+  if (c) {
+    const e = c.empresaId ? empresa(c.empresaId) : null;
+    return '<div class="field"><span class="lbl">Cliente</span><div style="display:flex;align-items:center;gap:12px;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;background:var(--gold-soft)"><div class="grow"><b>' + esc(c.nome) + '</b><div class="sub">WhatsApp ' + esc(c.tel || 'não informado') + ' · ' + (c.cpf ? 'CPF ' + mascaraCPF(c.cpf) : 'sem CPF') + (e ? ' · ' + esc(e.nome) : '') + '</div></div><button type="button" class="btn sm" data-act="aEscolhe" data-id="">Trocar</button></div></div>';
+  }
+  const q = f.busca || '';
+  const achados = q.trim() ? buscaClientes(q, true).slice(0, 6) : [];
+  const exato = acharCliente(q);
+  let res = '';
+  if (q.trim()) {
+    res = achados.length ? '<div style="display:flex;flex-direction:column;gap:6px">' + achados.map((x) => '<button type="button" class="opt" style="text-align:left;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px' + (exato && exato.id === x.id ? ';border:2px solid var(--ink)' : '') + '" data-act="aEscolhe" data-id="' + x.id + '"><span><b>' + esc(x.nome) + '</b>' + (x.empresaId ? ' · ' + esc(empresa(x.empresaId).nome.replace('Escritório ', '')) : '') + '</span><span class="sub num">' + esc(x.tel || 'sem WhatsApp') + (x.cpf ? ' · ' + mascaraCPF(x.cpf) : '') + '</span></button>').join('') + '</div>'
+      : '<div class="alert warn"><span>Nenhum cadastro com esse nome, WhatsApp ou CPF. <button type="button" class="link" data-act="aCadastrar">Cadastrar cliente</button> ou anote sem cadastro, só com o nome.</span></div>';
+  }
+  return '<div class="field"><label for="a-busca">Cliente · busque por nome, WhatsApp ou CPF</label><input id="a-busca" class="inp" type="search" placeholder="Ex.: 99999-0101 ou 123.456.789-09" value="' + esc(q) + '" data-inp="aBusca"></div>' + res +
+    '<div class="field"><label for="a-nome">Sem cadastro? Nome de quem pediu</label><input id="a-nome" class="inp" placeholder="Ex.: Maria do balcão" value="' + esc(f.nome) + '" data-inp="aNome"></div><p class="sub" style="margin:0">Sem cadastro, o pedido só pode ser pago na hora. Para fiado, cadastre pelo WhatsApp ou CPF.</p>';
+}
+VIEWS.anotar = function () {
+  const f = S.form;
+  const c = f.clienteId ? cliente(f.clienteId) : null;
+  const menu = CARDAPIO[dow(HOJE)] || [];
+  const p = {tamanho: f.tamanho, extras: {}, receber: f.tamanho === 'local' ? 'local' : f.receber};
+  const valor = valorPedido(p);
+  const pagOpts = ['pix','dinheiro','cartao'];
+  if (c && !c.empresaId) pagOpts.push('fiado');
+  if (c && c.empresaId && c.autorizado) pagOpts.push('empresa');
+  if (!pagOpts.includes(f.pagamento)) f.pagamento = 'pix';
+  let aviso = '';
+  if (c && !c.empresaId) {
+    const ct = conta('cliente:' + c.id);
+    if (!c.fiado) aviso = '<div class="alert bad">Fiado pausado para ' + esc(primeiro(c.nome)) + '. Deve ' + R(ct.aberto) + '. Só pedido pago na hora.</div>';
+    else if (ct.aberto + valor > c.limite) aviso = '<div class="alert bad">Já deve <b>' + R(ct.aberto) + '</b>. Com este pedido no fiado passa do limite de ' + R(c.limite) + '.</div>';
+    else if (ct.aberto > 0) aviso = '<div class="alert warn">Já deve ' + R(ct.aberto) + ' (' + ct.abertos.length + ' almoços). Limite ' + R(c.limite) + '.</div>';
+  }
+  if (c && c.empresaId) { const e = empresa(c.empresaId); aviso = c.autorizado ? '<div class="alert ok">Funcionário autorizado da ' + esc(e.nome) + '. Pode pedir na conta da empresa.</div>' : '<div class="alert bad">CPF bloqueado na ' + esc(e.nome) + '. Só pedido pago na hora.</div>'; }
+  if (f.pagamento === 'fiado' && c && !c.fiado) f.pagamento = 'pix';
+  const pessoas = S.clientes.filter((x) => !x.empresaId), funcs = S.clientes.filter((x) => x.empresaId);
+  return topo('Anotar pedido', 'Para pedidos que chegam por telefone, WhatsApp ou no balcão.') +
+  '<form class="split" data-form="anotar"><div class="main"><section class="card" style="display:flex;flex-direction:column;gap:16px">' +
+    blocoCliente(f, c) + aviso +
+    '<div class="field"><span class="lbl">Tamanho</span><div class="opts">' + Object.keys(TAMANHOS).map((k) => '<button type="button" class="opt" style="flex:1 1 90px" aria-pressed="' + (f.tamanho === k) + '" data-act="aTam" data-t="' + k + '">' + TAMANHOS[k].nome.replace('Marmita ', '') + '<small>' + R(TAMANHOS[k].preco) + '</small></button>').join('') + '</div></div>' +
+    '<div class="field"><span class="lbl">Acompanhamento de sexta <span class="sub" style="font-weight:400">(até 2 · ' + f.misturas.length + ' escolhido' + (f.misturas.length === 1 ? '' : 's') + ')</span></span><div class="opts">' + menu.map((m) => { const on = f.misturas.includes(m); const dis = !S.disponivel.includes(m) || (!on && f.misturas.length >= 2); return '<button type="button" class="opt" aria-pressed="' + on + '" data-act="aMis" data-m="' + esc(m) + '"' + (dis ? ' disabled' : '') + '>' + esc(m) + '</button>'; }).join('') + '</div></div>' +
+    '<div class="field"><span class="lbl">Feijão</span><div class="opts">' + FEIJOES.filter((x) => disponivelNoDia(x, HOJE)).map((x) => '<button type="button" class="opt" aria-pressed="' + (f.feijao === x.nome) + '" data-act="aFeij" data-n="' + x.nome + '">' + x.nome + '</button>').join('') + '</div></div>' +
+    '<div class="field"><span class="lbl">Arroz e outros</span><div class="opts">' + OUTROS.concat(['Purê']).map((x) => '<button type="button" class="opt" aria-pressed="' + f.outros.includes(x) + '" data-act="aOut" data-n="' + x + '">' + x + '</button>').join('') + '</div></div>' +
+    '<div class="field"><label for="a-obs">Observações</label><input id="a-obs" class="inp" placeholder="Ex.: sem cebola" value="' + esc(f.obs) + '" data-inp="aObs"></div>' +
+  '</section></div><div class="aside"><section class="card" style="display:flex;flex-direction:column;gap:14px;border:2px solid var(--ink)">' +
+    '<div class="field"><span class="lbl">Como pediu</span><div class="opts">' + ['telefone','whatsapp','balcao'].map((k) => '<button type="button" class="opt" style="flex:1" aria-pressed="' + (f.canal === k) + '" data-act="aCanal" data-k="' + k + '">' + CANAIS[k] + '</button>').join('') + '</div></div>' +
+    (f.tamanho === 'local' ? '<p class="note" style="margin:0">Prato no local: come aqui no restaurante.</p>' : '<div class="field"><span class="lbl">Receber</span><div class="opts">' + [['entrega','Entrega (+R$ 5)'],['retirada','Retira']].map((x) => '<button type="button" class="opt" style="flex:1" aria-pressed="' + (f.receber === x[0]) + '" data-act="aRec" data-k="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>') +
+    '<div class="field"><span class="lbl">Pagamento</span><div class="opts">' + pagOpts.map((k) => '<button type="button" class="opt" style="flex:1 1 100px' + (k === 'fiado' || k === 'empresa' ? ';' : '') + '" aria-pressed="' + (f.pagamento === k) + '" data-act="aPag" data-k="' + k + '">' + (k === 'fiado' ? 'Fiado<small>paga depois</small>' : k === 'empresa' ? 'Conta da empresa<small>paga na sexta</small>' : FORMAS[k] + '<small>pago agora</small>') + '</button>').join('') + '</div></div>' +
+    (f.erro ? '<div class="alert bad" role="alert">' + esc(f.erro) + '</div>' : '') +
+    '<div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line3);padding-top:12px"><span class="sub">Total</span><b class="num" style="font-size:26px">' + R(valor) + '</b></div>' +
+    '<button type="submit" class="btn gold wide">Salvar e mandar para a cozinha</button></section></div></form>';
+};
+
+/* ---------- celular do cliente (igual ao site) ---------- */
+function celCliente() { return S.cel.cliente === 'novo' ? null : cliente(S.cel.cliente); }
+function celPagOpts() {
+  const c = celCliente();
+  const o = [['pix','Pix','Código aparece no final'],['cartao','Cartão','Débito ou crédito'],['dinheiro','Dinheiro','Troco na entrega']];
+  if (c && !c.empresaId && c.fiado) o.push(['fiado','Anotar na minha conta','Paga depois']);
+  if (c && c.empresaId && c.autorizado) o.push(['empresa','Conta da empresa', empresa(c.empresaId).nome.replace('Escritório ', '')]);
+  return o;
+}
+function celTotal() { const s = S.cel; return valorPedido({tamanho: s.tamanho, extras: s.extras, receber: s.tamanho === 'local' ? 'local' : s.receber}); }
+function cOpt(sel, act, data, inner, q, dis) {
+  return '<button type="button" class="c-opt" aria-pressed="' + !!sel + '" data-act="' + act + '" ' + data + (dis ? ' disabled' : '') + '><span class="c-mk' + (q ? ' q' : '') + '"></span>' + inner + '</button>';
+}
+function celPasso() {
+  const s = S.cel, c = celCliente();
+  const menu = CARDAPIO[dow(HOJE)] || [];
+  if (s.enviado) {
+    return '<div class="c-ok" role="status"><b>Prontinho!</b> Seu pedido <b>#' + s.enviado + '</b> chegou no restaurante e já está na fila da cozinha. A confirmação vai para o seu WhatsApp.</div>' +
+      '<p style="font-size:13px;color:#d4d4d4">Veja ele aparecer na <button class="link" style="color:var(--gold)" data-act="ir" data-v="cozinha">Cozinha</button>' + (s.pagamento === 'fiado' || s.pagamento === 'empresa' ? ' e no <button class="link" style="color:var(--gold)" data-act="ir" data-v="receber">A receber</button>' : '') + '.</p>';
+  }
+  const H = (t, d) => '<h2 class="c-h2">' + t + '</h2><p class="c-dica">' + d + '</p>';
+  switch (s.passo) {
+    case 1: return H('Escolha o tamanho', 'Marmita para levar ou prato para comer aqui no restaurante.') + '<div class="c-opts">' +
+      Object.keys(TAMANHOS).map((k) => cOpt(s.tamanho === k, 'cTam', 'data-t="' + k + '"', '<span class="c-txt"><b>' + TAMANHOS[k].nome + '</b><small>' + TAMANHOS[k].desc + '</small></span><span class="c-pr">' + R(TAMANHOS[k].preco) + '</span>')).join('') + '</div>';
+    case 2: return H('Escolha o acompanhamento', 'Escolha até 2 opções.') + '<span class="c-grp">Pedido para</span><div style="display:flex;gap:8px"><span class="c-chip" aria-pressed="true" style="display:inline-flex;align-items:center">Sexta (hoje)</span></div><span class="c-grp">Acompanhamentos de sexta</span>' +
+      '<p style="margin:0 0 10px;font-size:13px;font-weight:600;color:' + (s.misturas.length >= 2 ? 'var(--gold)' : '#d4d4d4') + '">' + s.misturas.length + ' de 2 escolhidos' + (s.misturas.length >= 2 ? ' · para trocar, desmarque um' : '') + '</p><div class="c-opts">' +
+      menu.map((m) => { const on = s.misturas.includes(m), acabou = !S.disponivel.includes(m); return cOpt(on, 'cMis', 'data-m="' + esc(m) + '"', '<span class="c-txt"><b>' + esc(m) + '</b>' + (acabou ? '<small>Acabou hoje</small>' : '') + '</span>', true, acabou || (!on && s.misturas.length >= 2)); }).join('') + '</div>';
+    case 3: return H('Feijão e arroz', 'Escolha 1 tipo de feijão e marque o arroz e o que mais quiser. O que não tem no dia aparece desativado.') +
+      '<span class="c-grp">Feijão (escolha 1)</span><div class="c-opts">' + FEIJOES.map((f) => cOpt(s.feijao === f.nome, 'cFeij', 'data-n="' + f.nome + '"', '<span class="c-txt"><b>' + f.nome + '</b>' + (acabou(f.nome) ? '<small>Acabou hoje</small>' : '') + '</span>', false, !disponivelNoDia(f, HOJE) || acabou(f.nome))).join('') + '</div>' +
+      '<span class="c-grp">Arroz e outros</span><div class="c-opts two">' + OUTROS.map((o) => cOpt(s.outros.includes(o), 'cOut', 'data-n="' + o + '"', '<span class="c-txt"><b>' + o + '</b>' + (acabou(o) ? '<small>Acabou hoje</small>' : '') + '</span>', true, acabou(o))).join('') + '</div>' +
+      '<span class="c-grp">Opções especiais</span><div class="c-opts">' + ESPECIAIS.map((e) => { const ok = disponivelNoDia(e, HOJE); return cOpt(s.especiais.includes(e.nome), 'cEsp', 'data-n="' + e.nome + '"', '<span class="c-txt"><b>' + e.nome + '</b><small>' + (ok ? 'Todo dia' : 'Só terça e quinta') + '</small></span>' + (ok && acabou(e.nome) ? ' · acabou hoje' : ''), true, !ok || acabou(e.nome)); }).join('') + '</div>';
+    case 4: return H('Verduras e legumes', 'Marque o que vai na salada.') + '<button type="button" class="c-chip" style="border-color:var(--gold);color:var(--gold);background:transparent;margin-bottom:12px" data-act="cTodas">Todas as verduras</button><div class="c-opts two">' +
+      VERDURAS.map((v) => cOpt(s.verduras.includes(v) && !acabou(v), 'cVer', 'data-n="' + v + '"', '<span class="c-txt"><b style="font-size:13px">' + v + '</b>' + (acabou(v) ? '<small>Acabou hoje</small>' : '') + '</span>', true, acabou(v))).join('') + '</div>';
+    case 5: return H('Bebidas e extras', 'Opcional. Use + e – para ajustar a quantidade.') + '<div class="c-opts">' +
+      EXTRAS.map((x) => { const q = s.extras[x.id] || 0; return '<div class="c-opt" style="cursor:default" aria-pressed="' + (q > 0) + '"><span class="c-txt"><b>' + x.nome + '</b><small>' + (x.det ? x.det + ' · ' : '') + R(x.preco) + '</small></span><span class="c-step"><button type="button" data-act="cEx" data-id="' + x.id + '" data-d="-1" aria-label="Diminuir ' + x.nome + '">−</button><output>' + q + '</output><button type="button" class="mais" data-act="cEx" data-id="' + x.id + '" data-d="1" aria-label="Aumentar ' + x.nome + '"' + (acabou(x.nome) ? ' disabled style="opacity:.4"' : '') + '>+</button></span></div>'; }).join('') + '</div>';
+    case 6: return H('Observações', 'Algum pedido especial? Toque para adicionar (opcional).') + '<div class="c-card" style="min-height:64px;margin-bottom:12px;color:' + (s.obs.length ? '#fff' : '#9a9a9a') + '">' + (s.obs.length ? esc(s.obs.join(', ')) : 'Ex.: sem cebola, feijão separado, pouco arroz…') + '</div><div style="display:flex;flex-wrap:wrap;gap:8px">' +
+      SUGESTOES.map((g) => '<button type="button" class="c-chip" aria-pressed="' + s.obs.includes(g) + '" data-act="cObs" data-n="' + g + '">+ ' + g + '</button>').join('') + '</div>';
+    case 7: {
+      const e = c && c.empresaId ? empresa(c.empresaId) : null;
+      const dados = c ? '<div class="c-card" style="line-height:1.55;margin-bottom:6px"><b>' + esc(c.nome) + '</b><br>' + esc(c.tel) + (c.cpf ? ' · CPF ' + mascaraCPF(c.cpf) : '') + '<br><span style="color:#d4d4d4">' + (e ? 'Empresa: ' + esc(e.nome) + '<br>' + esc(c.setor) + ' · ' + esc(c.andar) + ' andar · ' + esc(e.endereco) : esc(c.endereco)) + '</span></div><p style="font-size:12px;color:#d4d4d4;margin:0 0 6px">Dados do seu cadastro.</p>'
+        : '<div class="c-card" style="margin-bottom:6px;display:flex;flex-direction:column;gap:8px"><label for="c-ident" style="font-size:13px;color:#d4d4d4">Já pediu antes? Digite seu WhatsApp ou CPF</label><div style="display:flex;gap:8px"><input id="c-ident" class="c-inp" inputmode="numeric" placeholder="(81) 99999-0000" value="' + esc(s.ident || '') + '" data-inp="cIdent"><button type="button" class="c-chip" style="background:var(--gold);color:#111;border-color:var(--gold)" data-act="cIdentificar">Buscar</button></div>' +
+          (s.identMsg ? '<p style="font-size:12px;color:#ffcb2e;margin:0">' + esc(s.identMsg) + '</p>' : '') +
+          '<label for="c-nome" style="font-size:13px;color:#d4d4d4">Primeira vez? Seu nome</label><input id="c-nome" class="c-inp" value="' + esc(s.novoNome || '') + '" data-inp="cNome"><p style="font-size:12px;color:#d4d4d4;margin:0">Seu cadastro é criado com esse WhatsApp ou CPF ao enviar.</p></div>';
+      const o = celPagOpts();
+      if (s.pagamento && !o.some((x) => x[0] === s.pagamento)) s.pagamento = '';
+      let nota = '';
+      if (c && c.empresaId) nota = c.autorizado ? '“Conta da empresa” aparece porque o seu CPF está autorizado pela ' + esc(e.nome) + '.' : 'Seu CPF não está autorizado na conta da empresa. Pague por Pix, cartão ou dinheiro.';
+      else if (c && !c.fiado) nota = 'Pedido na conta pausado. Fale com o restaurante.';
+      else if (c && c.fiado) nota = '“Anotar na minha conta” aparece porque o restaurante liberou o fiado para você.';
+      return H('Seus dados e entrega', '') + dados +
+        (s.tamanho === 'local' ? '' : '<span class="c-grp">Como quer receber?</span><div class="c-opts two">' + [['retirada','Retirada','No restaurante, sem taxa'],['entrega','Entrega','Taxa de R$ 5,00']].map((x) => cOpt(s.receber === x[0], 'cRec', 'data-k="' + x[0] + '"', '<span class="c-txt"><b>' + x[1] + '</b><small>' + x[2] + '</small></span>')).join('') + '</div>') +
+        '<span class="c-grp">Forma de pagamento</span><div class="c-opts two">' + o.map((x) => cOpt(s.pagamento === x[0], 'cPag', 'data-k="' + x[0] + '"', '<span class="c-txt"><b>' + x[1] + '</b><small>' + esc(x[2]) + '</small></span>')).join('') + '</div>' +
+        (nota ? '<p style="font-size:12px;color:#d4d4d4;margin:10px 0 0">' + nota + '</p>' : '');
+    }
+    case 8: {
+      const ex = EXTRAS.filter((x) => s.extras[x.id]).map((x) => s.extras[x.id] + 'x ' + x.nome).join(', ') || 'Nenhum';
+      const pag = (celPagOpts().find((x) => x[0] === s.pagamento) || ['', '—'])[1];
+      const linhas = [['Tamanho', '1x ' + TAMANHOS[s.tamanho].nome], ['Acompanhamento', s.misturas.join(' + ') || '—'], ['Feijão e arroz', [s.feijao].concat(s.outros, s.especiais).join(', ')], ['Verduras', s.verduras.join(', ') || 'Nenhuma'], ['Extras', ex], ['Observações', s.obs.join(', ') || '—'], ['Receber', s.tamanho === 'local' ? 'Come no restaurante' : s.receber === 'entrega' ? 'Entrega (+ R$ 5,00)' : 'Retirada'], ['Pagamento', pag]];
+      return H('Revise seu pedido', 'Confira tudo. Para mudar algo, toque no número da etapa.') + '<div class="c-card" style="padding:4px 14px">' + linhas.map((l) => '<div class="c-rev"><span>' + l[0] + '</span><b>' + esc(l[1]) + '</b></div>').join('') + '<div style="display:flex;justify-content:space-between;padding:12px 0;font-size:16px"><b>Total</b><b style="color:var(--gold)">' + R(celTotal()) + '</b></div></div>';
+    }
+  }
+  return '';
+}
+VIEWS.celular = function () {
+  const s = S.cel;
+  const ids = [['f1','Ana Paula · funcionária da Silva & Lima'],['c4','Marcos Tavares · cliente com fiado liberado'],['c2','Luiz Fernando · fiado pausado'],['f5','Bruno Costa · CPF bloqueado na empresa'],['novo','Cliente que ainda não se identificou']];
+  const etapas = PASSOS.map((n, i) => '<li><button type="button" class="' + (i + 1 === s.passo ? 'atual' : i + 1 < s.passo ? 'feito' : '') + '" data-act="cIr" data-p="' + (i + 1) + '" aria-label="Etapa ' + (i + 1) + ': ' + n + '"' + (s.enviado ? ' disabled' : '') + '>' + (i + 1) + '</button></li>').join('');
+  const c = celCliente();
+  return topo('Celular do cliente', 'O mesmo “Monte seu Almoço” do site. O cliente chega pelo link do cardápio do dia.') +
+  '<div class="cel-wrap"><div class="phone" aria-label="Simulação do celular do cliente"><div class="c-head"><b>Pinheiro</b><span>Cardápio de sexta · até 11h30</span></div>' +
+    '<div class="c-body" id="cbody"><div class="c-title">Monte seu Almoço</div><p style="text-align:center;margin:0 0 12px;font-size:13px;color:#d4d4d4">' + (c ? 'Olá, ' + esc(primeiro(c.nome)) + '! Seus dados já estão preenchidos.' : 'Escolha tudo do seu jeito.') + '</p>' +
+    '<div class="c-box"><div class="c-top"><div><small>Passo ' + s.passo + ' de 8</small><b style="font-size:17px">' + PASSOS[s.passo - 1] + '</b></div><div class="c-tot">Total<b class="num">' + R(celTotal()) + '</b></div></div>' +
+    '<div class="c-prog" role="progressbar" aria-label="Progresso do pedido" aria-valuemin="1" aria-valuemax="8" aria-valuenow="' + s.passo + '"><div style="width:' + (s.passo / 8 * 100) + '%"></div></div><ol class="c-steps" aria-label="Etapas">' + etapas + '</ol>' +
+    celPasso() + (s.erro ? '<p class="c-err" role="alert">' + esc(s.erro) + '</p>' : '') + '</div></div>' +
+    '<div class="c-foot">' + (s.enviado ? '<button class="c-btn p" data-act="cNovo">Fazer outro pedido</button>' : (s.passo > 1 ? '<button class="c-btn" data-act="cVoltar">Voltar</button>' : '') + '<button class="c-btn p" data-act="cAvancar">' + (s.passo === 8 ? 'Enviar pedido · ' + R(celTotal()) : 'Continuar') + '</button>') + '</div></div>' +
+  '<div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:16px"><section class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Quem está no celular?</h2><p style="margin:0;font-size:14px;color:var(--text2)">Troque para ver como a forma de pagamento muda conforme o cadastro.</p>' +
+    ids.map((x) => '<button type="button" class="opt" style="text-align:left" aria-pressed="' + (s.cliente === x[0]) + '" data-act="cQuem" data-id="' + x[0] + '">' + esc(x[1]) + '</button>').join('') + '</section>' +
+    '<section class="card" style="display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--text2)"><h2 style="color:var(--ink)">O que acontece ao enviar</h2><p style="margin:0">O pedido aparece em <b>Novos</b> na Cozinha. Se for fiado ou conta da empresa, soma na dívida em <b>A receber</b>. O painel atualiza na hora.</p>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn sm" data-act="ir" data-v="cozinha">Abrir Cozinha</button><button class="btn sm" data-act="ir" data-v="receber">Abrir A receber</button></div></section></div></div>';
+};
+
+/* ================= MODAIS ================= */
+function msgLembrete(ct, tom) {
+  const n = ct.abertos.length;
+  const d1 = ct.antigo ? dm(ct.antigo) : '', d2 = n ? dm(ct.abertos[n - 1].data) : '';
+  if (ct.tipo === 'empresa') {
+    const funcs = S.clientes.filter((c) => c.empresaId === ct.id).map((f) => { const ps = ct.abertos.filter((p) => p.clienteId === f.id); return ps.length ? '• ' + f.nome + ': ' + ps.length + ' almoço' + (ps.length > 1 ? 's' : '') + ' · ' + R(soma(ps, (p) => p.valor - p.pagoValor)) : ''; }).filter(Boolean).join('\n');
+    const ab = tom === 'ultimo' ? 'Olá, ' + ct.obj.responsavel + '. Aqui é do Restaurante Pinheiro.' : 'Olá, ' + ct.obj.responsavel + '! Tudo bem? Aqui é do Restaurante Pinheiro.';
+    const meio = tom === 'amigavel' ? 'Segue o extrato da semana da conta do ' + ct.nome + ':' : tom === 'prazo' ? 'O acerto da conta do ' + ct.nome + ' é hoje. Resumo:' : 'A conta do ' + ct.nome + ' está em aberto desde ' + d1 + '. Para os funcionários continuarem pedindo na conta, precisamos acertar:';
+    return ab + '\n\n' + meio + '\n\n' + funcs + '\n\nTotal: ' + R(ct.aberto) + '\nPix: [CHAVE PIX]\n\nObrigado pela parceria!';
+  }
+  const p = primeiro(ct.nome);
+  if (tom === 'amigavel') return 'Olá, ' + p + '! Tudo bem? Aqui é do Restaurante Pinheiro.\n\nPassando para lembrar dos almoços que ficaram para pagar:\n' + n + ' almoço' + (n > 1 ? 's' : '') + ', de ' + d1 + ' a ' + d2 + '\nTotal: ' + R(ct.aberto) + '\n\nPode pagar no Pix: [CHAVE PIX]\nou no balcão quando passar por aqui.\n\nObrigado pela preferência!';
+  if (tom === 'prazo') return 'Olá, ' + p + '! Aqui é do Restaurante Pinheiro.\n\nConsta em aberto ' + R(ct.aberto) + ', referente a ' + n + ' almoço' + (n > 1 ? 's' : '') + ' (' + d1 + ' a ' + d2 + ').\n\nConseguimos acertar até sexta, 11/12?\nPix: [CHAVE PIX]\n\nQualquer dúvida, é só responder aqui.';
+  return 'Olá, ' + p + '. Aqui é do Restaurante Pinheiro.\n\nO valor de ' + R(ct.aberto) + ' (' + n + ' almoço' + (n > 1 ? 's' : '') + ', desde ' + d1 + ') está em aberto há ' + ct.dias + ' dias.\n\nPara continuar pedindo no fiado, precisamos acertar esse valor.\nPix: [CHAVE PIX]\n\nObrigado pela compreensão.';
+}
+function modalHTML() {
+  const m = S.ui.modal;
+  if (!m) return '';
+  let corpo = '';
+  if (m.tipo === 'pagar') {
+    const ct = conta(m.conta);
+    corpo = '<h2 id="dlg-t">Recebi de ' + esc(ct.nome) + '</h2><p style="margin:0;color:var(--text2)">Em aberto: <b>' + R(ct.aberto) + '</b> em ' + ct.abertos.length + ' almoços.</p>' + formPagamento(ct).replace('class="card"', 'class=""').replace('<h2>Registrar pagamento</h2>', '') +
+      '<div class="dlg-foot"><button class="btn" data-act="fechar">Cancelar</button></div>';
+  } else if (m.tipo === 'lembrar' || m.tipo === 'lote') {
+    const key = m.tipo === 'lote' ? m.fila[m.i] : m.conta;
+    const ct = conta(key);
+    const tons = [['amigavel','Amigável'],['prazo','Com prazo'],['ultimo','Último aviso']];
+    corpo = (m.tipo === 'lote' ? '<span class="pill" style="align-self:flex-start">Atrasados: ' + (m.i + 1) + ' de ' + m.fila.length + '</span>' : '') +
+      '<h2 id="dlg-t">Lembrete para ' + esc(ct.nome) + '</h2><p style="margin:0;color:var(--text2)">' + R(ct.aberto) + ' · ' + ct.abertos.length + ' almoços · há ' + ct.dias + ' dias · ' + esc(ct.tel) + '</p>' +
+      '<div class="opts" role="group" aria-label="Tom da mensagem">' + tons.map((t) => '<button type="button" class="opt" style="flex:1" aria-pressed="' + (m.tom === t[0]) + '" data-act="tom" data-t="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
+      '<div class="wa"><div class="bub">' + esc(msgLembrete(ct, m.tom)) + '</div></div>' +
+      '<p class="sub" style="margin:0">No sistema de verdade, “Abrir no WhatsApp” abre a conversa com a mensagem pronta. Aqui, a simulação só registra o envio.</p>' +
+      '<div class="dlg-foot"><button class="btn" data-act="fechar">Fechar</button><button class="btn" data-act="copiar" data-txt="lembrete">Copiar</button>' + (m.tipo === 'lote' ? '<button class="btn" data-act="pular">Pular</button>' : '') + '<button class="btn gold" data-act="enviarLembrete">' + (m.tipo === 'lote' && m.i < m.fila.length - 1 ? 'Marcar enviado e ir para o próximo' : 'Marcar como enviado') + '</button></div>';
+  } else if (m.tipo === 'extrato') {
+    const ct = conta(m.conta);
+    corpo = '<h2 id="dlg-t">Extrato · ' + esc(ct.nome) + '</h2><div class="wa"><div class="bub">' + esc(msgLembrete(ct, 'amigavel')) + '</div></div><div class="dlg-foot"><button class="btn" data-act="fechar">Fechar</button><button class="btn" data-act="copiar" data-txt="extrato">Copiar</button><button class="btn gold" data-act="enviarExtrato">Marcar como enviado</button></div>';
+  } else if (m.tipo === 'reset') {
+    corpo = '<h2 id="dlg-t">Recomeçar a demonstração?</h2><p style="margin:0">Tudo que você fez nesta simulação (pagamentos, pedidos, lembretes) volta para os dados de exemplo do início.</p><div class="dlg-foot"><button class="btn" data-act="fechar">Cancelar</button><button class="btn dark" data-act="resetOk">Recomeçar</button></div>';
+  }
+  return '<div class="ov" data-act="fora"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">' + corpo + '</div></div>';
+}
+
+/* ================= AÇÕES ================= */
+const VIEW_OK = ['painel','receber','clientes','cliente','empresa','lembretes','cardapio','cozinha','anotar','celular'];
+function viewAtual() { const h = location.hash.slice(1); return VIEW_OK.includes(h) ? h : 'painel'; }
+function ir(v) { if (location.hash.slice(1) === v) render(true); else location.hash = v; }
+function abrirConta(key) {
+  const [t, id] = key.split(':');
+  if (t === 'cliente') { S.ui.clienteId = id; S.ui.pg = null; ir('cliente'); } else { S.ui.empresaId = id; ir('empresa'); }
+}
+function lerValor(txt) { const v = parseFloat(String(txt).replace(/\./g, '').replace(',', '.')); return isNaN(v) ? NaN : v; }
+function confirmarPagamento() {
+  const f = S.ui.pg; if (!f) return;
+  const ct = conta(f.conta);
+  const v = lerValor(f.valor);
+  if (!(v > 0)) { f.erro = 'Digite quanto a pessoa pagou, por exemplo 50,00.'; return render(); }
+  if (v > ct.aberto + 0.001) { f.erro = 'O valor passa do que está em aberto (' + R(ct.aberto) + '). Confira e digite de novo.'; return render(); }
+  aplicarPagamento(f.conta, v, f.forma);
+  const depois = conta(f.conta);
+  registrar('Recebido ' + R(v) + ' de ' + ct.nome + ' (' + FORMAS[f.forma] + ')');
+  S.ui.pg = null; S.ui.modal = null;
+  toast('Recebido ' + R(v) + ' de ' + primeiro(ct.nome) + '. ' + (depois.aberto > 0.001 ? 'Ainda deve ' + R(depois.aberto) + '.' : 'Conta quitada.'));
+  render();
+}
+function criarPedido(dados) {
+  const p = Object.assign({id: 'p' + (S.seq++), data: HOJE, hora: agora(), especiais: [], verduras: [], extras: {}, obs: '', status: 'novo'}, dados);
+  p.num = pedidosHoje().length + 1;
+  p.valor = valorPedido(p);
+  p.pagoValor = aPrazo(p) ? 0 : p.valor;
+  S.pedidos.push(p);
+  return p;
+}
+const ACT = {
+  ir: (d) => ir(d.v),
+  abrirConta: (d) => abrirConta(d.conta),
+  filtro: (d) => { S.ui.filtro = d.f; render(); },
+  modalPagar: (d) => { S.ui.pg = null; const ct = conta(d.conta); S.ui.pg = {conta: d.conta, valor: ct.aberto.toFixed(2).replace('.', ','), forma: 'pix', erro: ''}; S.ui.modal = {tipo: 'pagar', conta: d.conta}; render(); },
+  modalLembrar: (d) => { const ct = conta(d.conta); S.ui.modal = {tipo: 'lembrar', conta: d.conta, tom: ct.dias > 15 ? 'ultimo' : 'amigavel'}; render(); },
+  modalExtrato: (d) => { S.ui.modal = {tipo: 'extrato', conta: d.conta}; render(); },
+  lote: () => { const fila = devedores().filter((c) => c.sit === 'atrasado').sort((a, b) => b.dias - a.dias).map((c) => c.key); if (!fila.length) return; S.ui.modal = {tipo: 'lote', fila, i: 0, tom: 'amigavel', enviados: 0}; render(); },
+  tom: (d) => { S.ui.modal.tom = d.t; render(); },
+  pular: () => { const m = S.ui.modal; if (m.i < m.fila.length - 1) { m.i++; render(); } else { S.ui.modal = null; toast(m.enviados + ' lembrete(s) registrados.'); render(); } },
+  enviarLembrete: () => {
+    const m = S.ui.modal; const key = m.tipo === 'lote' ? m.fila[m.i] : m.conta; const ct = conta(key);
+    S.lembretes.push({conta: key, data: HOJE, hora: agora(), tom: m.tom});
+    registrar('Lembrete enviado para ' + ct.nome);
+    if (m.tipo === 'lote') { m.enviados++; if (m.i < m.fila.length - 1) { m.i++; m.tom = 'amigavel'; render(); return; } toast(m.enviados + ' lembrete(s) registrados.'); }
+    else toast('Lembrete para ' + primeiro(ct.nome) + ' registrado na ficha.');
+    S.ui.modal = null; render();
+  },
+  enviarExtrato: () => { const ct = conta(S.ui.modal.conta); S.lembretes.push({conta: ct.key, data: HOJE, hora: agora(), tom: 'amigavel'}); registrar('Extrato enviado para ' + ct.nome); S.ui.modal = null; toast('Extrato registrado como enviado.'); render(); },
+  copiar: (d) => {
+    let t = '';
+    if (d.txt === 'cardapio') t = msgCardapio();
+    else { const m = S.ui.modal; const key = m.tipo === 'lote' ? m.fila[m.i] : m.conta; t = msgLembrete(conta(key), m.tom || 'amigavel'); }
+    const ok = () => toast('Mensagem copiada.');
+    try { navigator.clipboard.writeText(t).then(ok, () => toast('Não deu para copiar aqui. Selecione o texto da mensagem e copie.')); } catch (e) { toast('Não deu para copiar aqui. Selecione o texto da mensagem e copie.'); }
+  },
+  fechar: () => { S.ui.modal = null; S.ui.pg = null; render(); },
+  fora: (d, el, ev) => { if (ev.target === el) { S.ui.modal = null; S.ui.pg = null; render(); } },
+  pgTudo: (d) => { S.ui.pg.valor = conta(d.conta).aberto.toFixed(2).replace('.', ','); S.ui.pg.erro = ''; render(); },
+  pgMetade: (d) => { S.ui.pg.valor = String(Math.round(conta(d.conta).aberto / 2)) + ',00'; S.ui.pg.erro = ''; render(); },
+  pgForma: (d) => { S.ui.pg.forma = d.forma; render(); },
+  grupo: (d) => { S.ui.grupo = d.g; render(); },
+  enviarCardapio: () => { const n = {recentes: 88, todos: 142, empresas: 12}[S.ui.grupo || 'recentes']; S.envio = {hora: agora(), grupo: S.ui.grupo || 'recentes', n}; registrar('Cardápio enviado para ' + n + ' clientes'); toast('Cardápio enviado para ' + n + ' clientes (simulação).'); render(); },
+  avancar: (d) => { const p = S.pedidos.find((x) => x.id === d.id); const prox = {novo: 'montando', montando: 'pronto', pronto: 'saiu'}[p.status]; p.status = prox; if (prox === 'saiu') registrar('Pedido #' + p.num + ' saiu (' + (p.clienteId ? cliente(p.clienteId).nome : p.nome) + ')'); render(); },
+  aTam: (d) => { S.form.tamanho = d.t; render(); },
+  aMis: (d) => { const f = S.form; f.misturas = f.misturas.includes(d.m) ? f.misturas.filter((x) => x !== d.m) : f.misturas.concat([d.m]).slice(0, 2); f.erro = ''; render(); },
+  aFeij: (d) => { S.form.feijao = d.n; render(); },
+  aOut: (d) => { const f = S.form; f.outros = f.outros.includes(d.n) ? f.outros.filter((x) => x !== d.n) : f.outros.concat([d.n]); render(); },
+  aCanal: (d) => { S.form.canal = d.k; render(); },
+  aRec: (d) => { S.form.receber = d.k; render(); },
+  aPag: (d) => { S.form.pagamento = d.k; S.form.erro = ''; render(); },
+  cQuem: (d) => { S.cel = novoCel(d.id); render(); },
+  cIr: (d) => { S.cel.passo = +d.p; S.cel.erro = ''; render(); },
+  cTam: (d) => { S.cel.tamanho = d.t; render(); },
+  cMis: (d) => { const s = S.cel; s.misturas = s.misturas.includes(d.m) ? s.misturas.filter((x) => x !== d.m) : s.misturas.concat([d.m]).slice(0, 2); s.erro = ''; render(); },
+  cFeij: (d) => { S.cel.feijao = S.cel.feijao === d.n ? '' : d.n; render(); },
+  cOut: (d) => { const s = S.cel; s.outros = s.outros.includes(d.n) ? s.outros.filter((x) => x !== d.n) : s.outros.concat([d.n]); render(); },
+  cEsp: (d) => { const s = S.cel; s.especiais = s.especiais.includes(d.n) ? s.especiais.filter((x) => x !== d.n) : s.especiais.concat([d.n]); render(); },
+  cVer: (d) => { const s = S.cel; s.verduras = s.verduras.includes(d.n) ? s.verduras.filter((x) => x !== d.n) : s.verduras.concat([d.n]); render(); },
+  cTodas: () => { S.cel.verduras = VERDURAS.filter((v) => !acabou(v)); render(); },
+  cEx: (d) => { const s = S.cel; s.extras[d.id] = Math.max(0, (s.extras[d.id] || 0) + (+d.d)); if (!s.extras[d.id]) delete s.extras[d.id]; render(); },
+  cObs: (d) => { const s = S.cel; s.obs = s.obs.includes(d.n) ? s.obs.filter((x) => x !== d.n) : s.obs.concat([d.n]); render(); },
+  cRec: (d) => { S.cel.receber = d.k; render(); },
+  dispItem: (d) => {
+    const n = d.n;
+    let volta;
+    if (d.g === 'mis') { volta = !S.disponivel.includes(n); S.disponivel = volta ? S.disponivel.concat([n]) : S.disponivel.filter((x) => x !== n); }
+    else { S.acabou = S.acabou || []; volta = S.acabou.includes(n); S.acabou = volta ? S.acabou.filter((x) => x !== n) : S.acabou.concat([n]); }
+    registrar((volta ? 'Voltou ao cardápio: ' : 'Acabou: ') + n);
+    toast(volta ? n + ' voltou ao cardápio.' : n + ' marcado como acabou. Some da mensagem e do celular do cliente.');
+    render();
+  },
+  cIdentificar: () => {
+    const s = S.cel; const c = acharCliente(s.ident);
+    if (c) { s.cliente = c.id; s.identMsg = ''; s.erro = ''; s.pagamento = ''; toast('Cadastro encontrado: ' + c.nome + '.'); }
+    else s.identMsg = soDig(s.ident).length < 10 ? 'Digite o WhatsApp com DDD (11 números) ou o CPF.' : 'Não achamos esse número. Escreva seu nome abaixo: o cadastro é criado ao enviar.';
+    render();
+  },
+  aEscolhe: (d) => { S.form.clienteId = d.id || ''; S.form.busca = ''; S.form.erro = ''; render(); },
+  aCadastrar: () => { S.ui.nc = ncDe(S.form.busca, 'anotar'); ir('clientes'); },
+  cadastrarDaBusca: () => { S.ui.nc = ncDe(S.ui.buscaCli || '', null); S.ui.buscaCli = ''; render(); },
+  cPag: (d) => { S.cel.pagamento = d.k; S.cel.erro = ''; render(); },
+  cVoltar: () => { S.cel.passo = Math.max(1, S.cel.passo - 1); S.cel.erro = ''; render(); },
+  cNovo: () => { S.cel = novoCel(S.cel.cliente); render(); },
+  cAvancar: () => {
+    const s = S.cel;
+    if (s.passo === 2 && !s.misturas.length) { s.erro = 'Escolha pelo menos 1 acompanhamento.'; return render(); }
+    if (s.passo === 3 && !s.feijao) { s.erro = 'Escolha 1 tipo de feijão.'; return render(); }
+    if (s.passo === 7 && !celCliente()) {
+      if (soDig(s.ident).length < 10) { s.erro = 'Digite seu WhatsApp com DDD ou seu CPF.'; return render(); }
+      if (!(s.novoNome || '').trim()) { s.erro = 'Digite seu nome.'; return render(); }
+    }
+    if (s.passo === 7 && !s.pagamento) { s.erro = 'Escolha a forma de pagamento.'; return render(); }
+    if (s.passo < 8) { s.passo++; s.erro = ''; return render(); }
+    if (!s.misturas.length || !s.pagamento) { s.erro = 'Faltou escolher o acompanhamento ou o pagamento.'; return render(); }
+    let c = celCliente();
+    if (!c) {
+      const d = soDig(s.ident), ehCpf = d.length === 11 && cpfValido(d);
+      c = {id: 'c' + (S.seq++), nome: s.novoNome.trim(), tel: ehCpf ? '' : formataTel(d), cpf: ehCpf ? formataCPF(d) : '', fiado: false, limite: 100, acerto: '', endereco: 'Informado no pedido', desde: 'hoje'};
+      S.clientes.push(c);
+      registrar('Novo cadastro pelo celular: ' + c.nome + (ehCpf ? ' (CPF)' : ' (WhatsApp)'));
+    }
+    const p = criarPedido({clienteId: c ? c.id : null, nome: c ? c.nome : 'Cliente novo', tamanho: s.tamanho, misturas: s.misturas.slice(), feijao: s.feijao, outros: s.outros.slice(), especiais: s.especiais.slice(), verduras: s.verduras.slice(), extras: Object.assign({}, s.extras), obs: s.obs.join(', '), receber: s.tamanho === 'local' ? 'local' : s.receber, canal: 'link', pagamento: s.pagamento});
+    registrar((c ? c.nome : 'Cliente novo') + ' pediu pelo link (#' + p.num + ', ' + FORMAS[p.pagamento] + ')');
+    s.enviado = p.num; s.erro = '';
+    toast('Pedido #' + p.num + ' chegou na cozinha.');
+    render();
+  },
+  reset: () => { S.ui.modal = {tipo: 'reset'}; render(); },
+  resetOk: () => { const h = viewAtual(); S = seed(); salvar(); toast('Demonstração recomeçada.'); if (h !== 'painel') location.hash = 'painel'; else render(true); }
+};
+function ncDe(q, voltar) {
+  const d = soDig(q), ehCpf = d.length === 11 && cpfValido(d);
+  return {nome: d.length ? '' : (q || '').trim(), tel: !ehCpf && d.length >= 10 ? formataTel(d) : '', cpf: ehCpf ? formataCPF(d) : '', endereco: '', fiado: true, limite: '150', erro: '', dup: null, voltar};
+}
+const CHG = {
+  ncFiado: (el) => { S.ui.nc.fiado = el.checked; render(); },
+  trocaCli: (el) => { S.ui.clienteId = el.value; S.ui.pg = null; render(); },
+  regraFiado: (el) => { const c = cliente(S.ui.clienteId); c.fiado = el.checked; registrar((el.checked ? 'Fiado liberado para ' : 'Fiado pausado para ') + c.nome); toast(el.checked ? 'Fiado liberado.' : 'Fiado pausado. Só pedido pago na hora.'); render(); },
+  regraLimite: (el) => { const c = cliente(S.ui.clienteId); const v = Math.max(0, Math.round(+el.value || 0)); c.limite = v; toast('Limite de ' + primeiro(c.nome) + ': ' + R(v) + '.'); render(); },
+  regraAcerto: (el) => { cliente(S.ui.clienteId).acerto = el.value; render(); },
+  autorizar: (el) => { const f = cliente(el.dataset.id); f.autorizado = el.checked; if (el.checked) delete f.obs; registrar((el.checked ? 'CPF autorizado: ' : 'CPF bloqueado: ') + f.nome); render(); },
+  disp: (el) => { const m = el.dataset.m; S.disponivel = el.checked ? S.disponivel.concat([m]) : S.disponivel.filter((x) => x !== m); registrar((el.checked ? 'Voltou ao cardápio: ' : 'Acabou: ') + m); render(); },
+  aCli: (el) => { S.form.clienteId = el.value; S.form.erro = ''; render(); }
+};
+const INP = {
+  busca: (el) => { S.ui.busca = el.value; render(); },
+  pgValor: (el) => { S.ui.pg.valor = el.value; S.ui.pg.erro = ''; },
+  nf: (el) => { const k = el.dataset.k; if (k === 'cpf') { el.value = formataCPF(el.value); } S.ui.nf[k] = el.value; S.ui.nf.erro = ''; },
+  aNome: (el) => { S.form.nome = el.value; },
+  aBusca: (el) => { S.form.busca = el.value; render(); },
+  buscaCli: (el) => { S.ui.buscaCli = el.value; render(); },
+  nc: (el) => { const k = el.dataset.k; if (k === 'cpf') el.value = formataCPF(el.value); if (k === 'tel') el.value = formataTel(el.value); S.ui.nc[k] = el.value; },
+  cIdent: (el) => { const d = soDig(el.value); S.cel.ident = d.length === 11 && cpfValido(d) ? formataCPF(d) : formataTel(d); el.value = S.cel.ident; },
+  cNome: (el) => { S.cel.novoNome = el.value; },
+  aObs: (el) => { S.form.obs = el.value; }
+};
+const SUBMIT = {
+  cliente: () => {
+    const nc = S.ui.nc; const tel = soDig(nc.tel), cpf = soDig(nc.cpf);
+    nc.erro = ''; nc.dup = null;
+    if (!nc.nome.trim()) nc.erro = 'Digite o nome do cliente.';
+    else if (!tel && !cpf) nc.erro = 'Informe o WhatsApp ou o CPF. Um dos dois identifica o cliente.';
+    else if (tel && (tel.length < 10 || tel.length > 11)) nc.erro = 'WhatsApp incompleto. Use DDD e número, como (81) 99999-9999.';
+    else if (cpf && !cpfValido(cpf)) nc.erro = 'Esse CPF não é válido. Confira os 11 números.';
+    else {
+      const porCpf = cpf ? S.clientes.find((x) => soDig(x.cpf) === cpf) : null;
+      const porTel = tel ? S.clientes.find((x) => soDig(x.tel) && soDig(x.tel).slice(-9) === tel.slice(-9)) : null;
+      const dup = porCpf || porTel;
+      if (dup) { nc.erro = 'Já existe cadastro com esse ' + (porCpf ? 'CPF' : 'WhatsApp') + ': ' + dup.nome + '.'; nc.dup = dup.empresaId ? null : dup.id; }
+    }
+    if (nc.erro) return render();
+    const id = 'c' + (S.seq++);
+    const nome = nc.nome.trim();
+    S.clientes.push({id, nome, tel: tel ? formataTel(tel) : '', cpf: cpf ? formataCPF(cpf) : '', fiado: nc.fiado, limite: Math.max(0, Math.round(+nc.limite || 0)), acerto: '', endereco: nc.endereco.trim(), desde: 'dezembro'});
+    registrar('Cliente cadastrado: ' + nome + (cpf ? ' (CPF)' : '') + (tel ? ' (WhatsApp)' : ''));
+    toast(nome + ' cadastrado' + (nc.fiado ? ', com fiado liberado.' : '.'));
+    const volta = nc.voltar; S.ui.nc = null; S.ui.buscaCli = '';
+    if (volta === 'anotar') { S.form.clienteId = id; S.form.busca = ''; ir('anotar'); } else render();
+  },
+  pagar: () => confirmarPagamento(),
+  funcionario: () => {
+    const nf = S.ui.nf, e = empresa(S.ui.empresaId) || S.empresas[0];
+    if (!nf.nome.trim()) nf.erro = 'Digite o nome do funcionário.';
+    else if (!cpfValido(nf.cpf)) nf.erro = 'Esse CPF não é válido. Confira os 11 números.';
+    else if (S.clientes.some((c) => c.cpf && c.cpf.replace(/\D/g, '') === nf.cpf.replace(/\D/g, ''))) nf.erro = 'Esse CPF já está cadastrado.';
+    if (nf.erro) return render();
+    const id = 'f' + (S.seq++);
+    S.clientes.push({id, nome: nf.nome.trim(), tel: nf.tel || '—', cpf: formataCPF(nf.cpf), empresaId: e.id, setor: nf.setor || '—', andar: nf.andar || '—', autorizado: true});
+    registrar('Funcionário autorizado na ' + e.nome + ': ' + nf.nome.trim());
+    toast(nf.nome.trim() + ' já pode pedir na conta da empresa.');
+    S.ui.nf = null; render();
+  },
+  anotar: () => {
+    const f = S.form; const c = f.clienteId ? cliente(f.clienteId) : null;
+    if (!f.misturas.length) { f.erro = 'Escolha pelo menos 1 acompanhamento.'; return render(); }
+    if (!c && !f.nome.trim()) { f.erro = 'Digite o nome de quem pediu.'; return render(); }
+    const p = criarPedido({clienteId: c ? c.id : null, nome: c ? c.nome : f.nome.trim(), tamanho: f.tamanho, misturas: f.misturas.slice(), feijao: f.feijao, outros: f.outros.filter((x) => x !== 'Purê'), especiais: f.outros.includes('Purê') ? ['Purê'] : [], verduras: VERDURAS.slice(0, 5), extras: {}, obs: f.obs, receber: f.tamanho === 'local' ? 'local' : f.receber, canal: f.canal, pagamento: f.pagamento});
+    let extra = '';
+    if (p.pagamento === 'fiado') { const ct = conta('cliente:' + c.id); if (ct.aberto > c.limite) extra = ' Atenção: passou do limite.'; }
+    registrar('Pedido #' + p.num + ' anotado: ' + p.nome + ' (' + FORMAS[p.pagamento] + ')');
+    toast('Pedido #' + p.num + ' salvo e enviado para a cozinha.' + extra);
+    S.form = novoForm(); render();
+  }
+};
+
+/* ================= RENDER ================= */
+let ultimaView = null;
+function render(forceTop) {
+  const v = viewAtual();
+  const ae = document.activeElement;
+  const fid = ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') ? ae.id : null;
+  const pos = fid ? ae.selectionStart : null;
+  const cb = $('#cbody'); const cScroll = cb ? cb.scrollTop : 0; const passoAntes = render.passo;
+  const nAtras = devedores().filter((c) => c.sit === 'atrasado').length;
+  const novos = pedidosHoje().filter((p) => p.status === 'novo').length;
+  const nav = (id, nome, ic, badge) => '<a class="nav-a" href="#' + id + '"' + (v === id || (id === 'clientes' && v === 'cliente') ? ' aria-current="page"' : '') + '>' + ico(ic) + '<span>' + nome + '</span>' + (badge ? '<span class="badge num">' + badge + '</span>' : '') + '</a>';
+  $('#side').innerHTML = '<div class="brand">Pinheiro</div><div class="brand-sub">Gestão do restaurante</div>' +
+    nav('painel','Painel','painel') + nav('receber','A receber','receber', nAtras) + nav('clientes','Clientes','cliente') + nav('empresa','Empresas','empresa') + nav('lembretes','Lembretes','lembretes') +
+    '<div class="nav-sep">Almoço do dia</div>' + nav('cardapio','Cardápio do dia','cardapio') + nav('anotar','Anotar pedido','anotar') + nav('cozinha','Cozinha','cozinha', novos) +
+    '<div class="nav-sep">Cliente</div>' + nav('celular','Celular do cliente','celular') +
+    '<div class="side-foot"><span>Entrou como <b style="color:#F3EFE6">Gerente</b></span><button type="button" data-act="reset">Recomeçar demonstração</button></div>';
+  $('#view').innerHTML = VIEWS[v]();
+  $('#modal').innerHTML = modalHTML();
+  if (v !== ultimaView || forceTop) window.scrollTo(0, 0);
+  ultimaView = v;
+  const cb2 = $('#cbody');
+  if (cb2) { if (passoAntes === S.cel.passo) cb2.scrollTop = cScroll; else cb2.scrollTop = 0; }
+  render.passo = S.cel.passo;
+  if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (e) { /* campo numérico */ } } }
+  else if (S.ui.modal) { const b = document.querySelector('.dlg .btn.gold, .dlg .btn.dark'); if (b && !document.querySelector('.dlg').contains(ae)) b.focus(); }
+  salvar();
+}
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = ACT[el.dataset.act];
+  if (!fn) return;
+  if (el.dataset.act === 'fora') { if (ev.target !== el) return; }
+  ev.preventDefault();
+  fn(el.dataset, el, ev);
+});
+document.addEventListener('change', (ev) => { const el = ev.target; if (el.dataset && el.dataset.chg && CHG[el.dataset.chg]) CHG[el.dataset.chg](el); });
+document.addEventListener('input', (ev) => { const el = ev.target; if (el.dataset && el.dataset.inp && INP[el.dataset.inp]) INP[el.dataset.inp](el); });
+document.addEventListener('submit', (ev) => { const f = ev.target.closest('[data-form]'); if (!f) return; ev.preventDefault(); SUBMIT[f.dataset.form](); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.ui.modal) { S.ui.modal = null; S.ui.pg = null; render(); } });
+window.addEventListener('hashchange', () => { S.ui.modal = null; render(true); });
+render(true);
+</script>
+</body>
+</html>
