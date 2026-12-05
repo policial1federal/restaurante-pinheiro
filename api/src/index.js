@@ -5,14 +5,17 @@
 // PUT  /config     -> grava a configuração (só com usuário e senha do admin)
 // GET  /imagem/<id> -> foto enviada pelo painel (pública)
 // PUT  /imagem/<id> -> envia uma foto (só com usuário e senha do admin)
+// Pedidos, fiado, clientes, empresas e lembretes: veja gestao.js
 //
 // Usuário e senha ficam em segredos da Cloudflare, nunca no código:
 //   npx wrangler secret put ADMIN_USUARIO
 //   npx wrangler secret put ADMIN_SENHA
 
+import { rotasGestao } from './gestao.js';
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, PUT, POST, PATCH, OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
   'Access-Control-Max-Age': '86400',
 };
@@ -126,6 +129,9 @@ export default {
       ).bind(foto[1], tipo, bytes).run();
       return json({ ok: true });
     }
+
+    const gestao = await rotasGestao(request, env, pathname, json, exigirAdmin);
+    if (gestao) return gestao;
 
     return json({ erro: 'Não encontrado.' }, 404);
   },

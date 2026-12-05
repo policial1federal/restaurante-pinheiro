@@ -722,6 +722,16 @@
     .admin-fechar { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #444; background: none; font-size: 1.6rem; line-height: 1; cursor: pointer; }
     .admin-fechar:hover { border-color: var(--ouro); color: var(--ouro); }
     .admin-login { display: grid; gap: 14px; max-width: 380px; }
+    .admin-escolha { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .admin-opcao { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; border-radius: 16px; border: 2px solid var(--borda); background: var(--card-2, #232323); color: var(--texto); cursor: pointer; font: inherit; }
+    .admin-opcao strong { font-size: 1.15rem; }
+    .admin-opcao span { color: var(--texto-suave); font-size: .9rem; }
+    .admin-opcao:hover, .admin-opcao:focus-visible { border-color: var(--ouro); }
+    .admin-opcao.destaque { border-color: var(--ouro); background: rgba(245, 184, 0, .1); }
+    .troca-modo { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 999px; border: 1px solid var(--borda); background: var(--fundo-alt); }
+    .troca-modo > * { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: var(--texto); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
+    .troca-modo .ativo { background: var(--ouro); color: #111; cursor: default; }
+    .troca-modo button:hover { color: var(--ouro); }
     .admin-secao { border: 1px solid var(--borda); border-radius: 14px; margin-top: 12px; background: var(--card-2); }
     .admin-secao summary { cursor: pointer; padding: 14px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
     .admin-secao summary::-webkit-details-marker { display: none; }
@@ -1011,6 +1021,10 @@
                     <label for="c-empresaNome">Nome da empresa <span class="obrig">*</span></label>
                     <input id="c-empresaNome" name="empresaNome" data-cliente type="text" autocomplete="organization">
                   </div>
+                  <div class="campo inteiro">
+                    <label for="c-cpf">Seu CPF <small class="nota" style="display:inline;margin:0">(para pedir na conta da empresa)</small></label>
+                    <input id="c-cpf" name="cpf" data-cliente type="text" inputmode="numeric" placeholder="000.000.000-00" maxlength="14">
+                  </div>
                   <div class="campo">
                     <label for="c-setor">Setor <span class="obrig">*</span></label>
                     <input id="c-setor" name="setor" data-cliente type="text">
@@ -1048,6 +1062,10 @@
                   <label class="opcao">
                     <input type="radio" name="pagamento" value="dinheiro" data-cliente>
                     <span class="opcao-corpo"><span class="marcador" aria-hidden="true"></span><span class="opcao-texto"><strong>Dinheiro</strong></span></span>
+                  </label>
+                  <label class="opcao">
+                    <input type="radio" name="pagamento" value="conta" data-cliente>
+                    <span class="opcao-corpo"><span class="marcador" aria-hidden="true"></span><span class="opcao-texto"><strong>Anotar na minha conta</strong><small>Para quem tem fiado ou conta da empresa</small></span></span>
                   </label>
                 </div>
               </fieldset>
@@ -1416,6 +1434,24 @@
     }
     await carregarConfigRemota();
 
+    // O que acabou hoje (marcado na gestão). Só vale para pedidos de hoje e não muda a configuração salva.
+    let ACABOU_HOJE = [];
+    async function carregarAcabouHoje() {
+      try {
+        const controle = new AbortController();
+        const espera = setTimeout(() => controle.abort(), 2500);
+        const resposta = await fetch(API_URL + '/cardapio-dia', { signal: controle.signal, cache: 'no-store' });
+        clearTimeout(espera);
+        if (!resposta.ok) return;
+        const d = await resposta.json();
+        const agora = new Date();
+        const hojeTxt = agora.getFullYear() + '-' + String(agora.getMonth() + 1).padStart(2, '0') + '-' + String(agora.getDate()).padStart(2, '0');
+        if (d.data === hojeTxt && Array.isArray(d.acabou)) ACABOU_HOJE = d.acabou;
+      } catch (e) { /* sem conexão: mostra tudo */ }
+    }
+    await carregarAcabouHoje();
+    const acabouHoje = (nome) => pedido.dia === new Date().getDay() && ACABOU_HOJE.includes(nome);
+
 
     /* ==========================================================
        FUNÇÕES AUXILIARES
@@ -1710,8 +1746,9 @@
       $('#nota-dia').textContent = DIAS_UTEIS.includes(HOJE)
         ? 'Seu pedido é para ' + rotuloDia(dia) + '.'
         : 'Hoje não abrimos. Seu pedido é para ' + rotuloDia(dia) + '.';
+      pedido.misturas = pedido.misturas.filter((n) => !acabouHoje(n));
       $('#op-misturas').innerHTML = CONFIG.cardapio[dia].map((nome) =>
-        cartaoOpcao('checkbox', 'mistura', nome, pedido.misturas.includes(nome))
+        cartaoOpcao('checkbox', 'mistura', nome, pedido.misturas.includes(nome), acabouHoje(nome) ? { desabilitado: true, tag: 'Acabou hoje' } : {})
       ).join('');
       estadoMisturas();
     }
@@ -1719,7 +1756,7 @@
     function estadoMisturas() {
       const cheio = pedido.misturas.length >= M.maxMisturas;
       $$('input[name="mistura"]').forEach((inp) => {
-        const bloquear = cheio && !inp.checked;
+        const bloquear = (cheio && !inp.checked) || acabouHoje(inp.value);
         inp.disabled = bloquear;
         inp.closest('.opcao').classList.toggle('desabilitada', bloquear);
       });
@@ -1742,10 +1779,12 @@
         const item = todos.find((a) => a.nome === n);
         return !item || !bloqueado(item);
       });
+      pedido.acompanhamentos = pedido.acompanhamentos.filter((n) => !acabouHoje(n));
       const montar = (lista) => lista.map((item) => {
-        const ok = disponivel(item, pedido.dia);
+        const acabou = acabouHoje(item.nome);
+        const ok = disponivel(item, pedido.dia) && !acabou;
         const bloq = bloqueado(item);
-        const tagDia = item.dias ? (ok ? 'Tem hoje!' : 'Só ' + nomesDosDias(item.dias).toLowerCase()) : '';
+        const tagDia = acabou ? 'Acabou hoje' : item.dias ? (ok ? 'Tem hoje!' : 'Só ' + nomesDosDias(item.dias).toLowerCase()) : '';
         return cartaoOpcao('checkbox', 'acomp', item.nome, ok && !bloq && pedido.acompanhamentos.includes(item.nome), {
           desabilitado: !ok || bloq,
           tag: bloq ? 'Não vai com ' + String(grupos[item.naoCombinaCom] || item.naoCombinaCom).toLowerCase() : tagDia
@@ -1785,8 +1824,9 @@
     }
 
     function renderVerduras() {
+      pedido.verduras = pedido.verduras.filter((v) => !acabouHoje(v));
       $('#op-verduras').innerHTML = CONFIG.verduras.map((v) =>
-        cartaoOpcao('checkbox', 'verdura', v, pedido.verduras.includes(v))
+        cartaoOpcao('checkbox', 'verdura', v, pedido.verduras.includes(v), acabouHoje(v) ? { desabilitado: true, tag: 'Acabou hoje' } : {})
       ).join('');
       textoBotaoVerduras();
     }
@@ -1953,6 +1993,9 @@
           if (vazio('bairro')) return { msg: 'Informe o bairro.', campo: 'bairro' };
         }
         if (!c.pagamento) return { msg: 'Escolha a forma de pagamento.', campo: 'pagamento' };
+        const cpfDigitado = String(c.cpf || '').replace(/\D/g, '');
+        if (tipo !== 'local' && c.empresa === 'sim' && cpfDigitado && !cpfValido(cpfDigitado)) return { msg: 'Confira o CPF: os números não batem.', campo: 'cpf' };
+        if (c.pagamento === 'conta' && tipo !== 'local' && c.empresa === 'sim' && !cpfDigitado) return { msg: 'Para anotar na conta da empresa, digite seu CPF.', campo: 'cpf' };
         if (c.pagamento === 'dinheiro' && c.troco && String(c.troco).trim()) {
           const v = paraNumero(c.troco);
           if (isNaN(v)) return { msg: 'Digite o valor do troco só com números. Ex.: 50', campo: 'troco' };
@@ -2040,6 +2083,7 @@
       const p = cliente.pagamento;
       if (p === 'pix') return 'Pix';
       if (p === 'cartao') return 'Cartão';
+      if (p === 'conta') return cliente.empresa === 'sim' && tipoEntrega() !== 'local' ? 'Anotar na conta da empresa' : 'Anotar na minha conta (fiado)';
       if (p === 'dinheiro') {
         const v = paraNumero(cliente.troco || '');
         return isNaN(v) ? 'Dinheiro (sem troco)' : 'Dinheiro – troco para ' + brl(v);
@@ -2110,6 +2154,45 @@
       return L.join('\n');
     }
 
+    /* ---------- Pedido também vai para a gestão (cozinha, caixa e fiado) ---------- */
+    function cpfValido(v) {
+      const d = String(v || '').replace(/\D/g, '');
+      if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+      for (let t = 9; t < 11; t++) {
+        let s = 0;
+        for (let i = 0; i < t; i++) s += Number(d[i]) * (t + 1 - i);
+        if (((s * 10) % 11) % 10 !== Number(d[t])) return false;
+      }
+      return true;
+    }
+    function mascaraCpf(valor) {
+      const d = String(valor).replace(/\D/g, '').slice(0, 11);
+      return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    }
+    function registrarNaGestao() {
+      const t = tamanhoAtual();
+      const c = cliente;
+      const tipo = tipoEntrega();
+      const empresa = tipo !== 'local' && c.empresa === 'sim';
+      const partesEndereco = [];
+      if (empresa) partesEndereco.push([c.empresaNome, c.setor && 'setor ' + c.setor, c.andar && 'andar ' + c.andar, c.sala && 'sala ' + c.sala].filter(Boolean).join(', '));
+      if (tipo === 'entrega') partesEndereco.push(c.rua + ', ' + c.numero + ' – ' + c.bairro, c.complemento, c.referencia);
+      const corpo = {
+        cliente: { nome: c.nome, telefone: c.telefone, cpf: empresa ? (c.cpf || '') : '', endereco: partesEndereco.filter(Boolean).join(' · ') },
+        pedido: {
+          dia: pedido.dia, tamanhoId: t.id, tamanho: t.nome, qtd: pedido.quantidade,
+          misturas: naOrdem(CONFIG.cardapio[pedido.dia], pedido.misturas), acomp: listaAcomp(), verduras: pedido.verduras.slice(),
+          extras: extrasEscolhidos().map((e) => ({ id: e.id, nome: e.nome, qtd: pedido.extras[e.id], preco: e.preco })),
+          obs: (pedido.obs || '').trim()
+        },
+        receber: tipo, pagamento: c.pagamento, total: calcular().total
+      };
+      // Não espera a resposta: o pedido segue pelo WhatsApp de qualquer jeito
+      try {
+        fetch(API_URL + '/pedidos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), keepalive: true }).catch(() => {});
+      } catch (e) { /* sem conexão: só o WhatsApp */ }
+    }
+
     function enviarPedido() {
       // Confere de novo os passos obrigatórios
       for (const n of [1, 2, 7]) {
@@ -2117,6 +2200,7 @@
         if (erro) { irPara(n); mostrarErro(erro); return; }
       }
       salvarCliente();
+      if (!pedido.enviado) registrarNaGestao();
       const mensagem = montarMensagem();
       const url = linkWhatsApp(mensagem);
       $('#link-whatsapp').href = url;
@@ -2171,6 +2255,7 @@
         const el = e.target;
         if (el.hasAttribute('data-cliente')) {
           if (el.name === 'telefone') el.value = mascaraTelefone(el.value);
+          if (el.name === 'cpf') el.value = mascaraCpf(el.value);
           if (el.name === 'cep') {
             el.value = mascaraCep(el.value);
             if (el.value.replace(/\D/g, '').length === 8) buscarCep(el.value);
@@ -2242,8 +2327,9 @@
           pedido.extras[b.dataset.variant] = (pedido.extras[b.dataset.variant] || 0) + 1;
           renderSuco();
         } else if (b.id === 'btn-todas-verduras') {
-          const todas = pedido.verduras.length === CONFIG.verduras.length;
-          pedido.verduras = todas ? [] : CONFIG.verduras.slice();
+          const temHoje = CONFIG.verduras.filter((v) => !acabouHoje(v));
+          const todas = pedido.verduras.length === temHoje.length;
+          pedido.verduras = todas ? [] : temHoje;
           renderVerduras();
         } else if (b.dataset.editar) {
           pedido.editando = true;
@@ -2634,7 +2720,22 @@
         $('#admin-usuario').focus();
         return;
       }
+      if (modoAdmin === 'escolha') {
+        $('#admin-caixa').innerHTML = topo +
+          '<p class="passo-dica">O que você quer fazer agora?</p>' +
+          '<div class="admin-escolha">' +
+          '<button type="button" class="admin-opcao destaque" data-admin="gestao"><strong>Modo gestão</strong>' +
+          '<span>Pedidos do dia, cozinha, fiado (quem deve), clientes, empresas, lembretes no WhatsApp e o cardápio do dia.</span></button>' +
+          '<button type="button" class="admin-opcao" data-admin="editar-site"><strong>Editar o site</strong>' +
+          '<span>Cardápio da semana, preços, telefone, horário e foto principal.</span></button>' +
+          '</div>' +
+          '<div class="mont-nav" style="margin-top:16px"><button type="button" class="btn btn-secundario" data-admin="sair">Sair</button></div>';
+        const b = $('#admin-caixa [data-admin="gestao"]');
+        if (b) b.focus();
+        return;
+      }
       $('#admin-caixa').innerHTML = topo +
+        '<div class="troca-modo" role="group" aria-label="Trocar de modo"><button type="button" data-admin="gestao">Modo gestão</button><span class="ativo" aria-current="page">Editar o site</span></div>' +
         '<p class="passo-dica">Altere o que precisar e toque em <strong>Salvar alterações</strong>. Os clientes veem a mudança ao abrir o site.</p>' +
         '<div id="admin-editor">' + editorAdmin() + '</div>' +
         '<div class="admin-acoes"><p class="erro" id="admin-msg" role="alert"></p><div class="mont-nav">' +
@@ -2648,6 +2749,27 @@
       $$('#admin-editor details').forEach((d, i) => { d.open = !!abertas[i]; });
     }
 
+    // Login vale para esta aba: a página de gestão (/gestao) usa o mesmo, sem pedir de novo
+    const CHAVE_GESTAO = 'pinheiro-gestao-login';
+    let modoAdmin = 'escolha'; // 'escolha' (gestão ou editar site) ou 'site'
+    function guardarLogin(credencial) {
+      try { if (credencial) sessionStorage.setItem(CHAVE_GESTAO, credencial); else sessionStorage.removeItem(CHAVE_GESTAO); } catch (e) { /* sem armazenamento */ }
+    }
+    function loginGuardado() {
+      try { return sessionStorage.getItem(CHAVE_GESTAO) || ''; } catch (e) { return ''; }
+    }
+    async function entrarComLoginGuardado() {
+      const credencial = loginGuardado();
+      if (!credencial) return false;
+      try {
+        const resposta = await fetch(API_URL + '/verificar', { headers: { Authorization: credencial } });
+        if (!resposta.ok) { guardarLogin(''); return false; }
+        senhaAdmin = credencial;
+        rascunho = copia(CONFIG);
+        return true;
+      } catch (e) { return false; }
+    }
+
     async function entrarAdmin(usuario, senha) {
       msgAdmin('Conferindo usuário e senha…');
       try {
@@ -2656,7 +2778,9 @@
         const resposta = await fetch(API_URL + '/verificar', { headers: { Authorization: credencial } });
         if (resposta.ok) {
           senhaAdmin = credencial;
+          guardarLogin(credencial);
           rascunho = copia(CONFIG);
+          modoAdmin = window.location.hash === '#editar-site' ? 'site' : 'escolha';
           renderAdmin();
           return;
         }
@@ -2701,12 +2825,17 @@
 
     function configurarAdmin() {
       const painel = $('#admin');
-      const abrir = () => { painel.hidden = false; document.body.style.overflow = 'hidden'; renderAdmin(); };
+      const abrir = async () => {
+        painel.hidden = false; document.body.style.overflow = 'hidden';
+        // Já entrou nesta aba (por exemplo, veio da gestão)? Não pede a senha de novo.
+        if (!senhaAdmin && loginGuardado()) { $('#admin-caixa').innerHTML = '<p class="passo-dica">Entrando…</p>'; await entrarComLoginGuardado(); }
+        renderAdmin();
+      };
       const fechar = () => {
         if (senhaAdmin && $('#admin-editor')) lerFormulario(); // guarda o que foi digitado
         painel.hidden = true;
         document.body.style.overflow = '';
-        if (window.location.hash === '#admin') history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (window.location.hash === '#admin' || window.location.hash === '#editar-site') history.replaceState(null, '', window.location.pathname + window.location.search);
       };
 
       // 5 toques seguidos no logo do topo abrem o painel
@@ -2719,6 +2848,8 @@
         if (toques >= 5) { toques = 0; abrir(); }
       });
       if (window.location.hash === '#admin') abrir();
+      // Vindo da gestão pelo botão "Editar o site": abre direto no editor
+      if (window.location.hash === '#editar-site') { modoAdmin = 'site'; abrir(); }
 
       painel.addEventListener('change', (e) => {
         if (e.target.id === 'admin-foto-arquivo') enviarFotoAdmin(e.target.files[0]);
@@ -2732,7 +2863,9 @@
         if (!b) return;
         const acao = b.dataset.admin;
         if (acao === 'fechar') fechar();
-        else if (acao === 'sair') { senhaAdmin = ''; rascunho = null; fechar(); }
+        else if (acao === 'sair') { senhaAdmin = ''; rascunho = null; modoAdmin = 'escolha'; guardarLogin(''); fechar(); }
+        else if (acao === 'gestao') { guardarLogin(senhaAdmin); window.location.href = '/gestao'; }
+        else if (acao === 'editar-site') { modoAdmin = 'site'; renderAdmin(); }
         else if (acao === 'salvar') salvarAdmin(b);
         else if (acao === 'remover-foto') {
           lerFormulario();
