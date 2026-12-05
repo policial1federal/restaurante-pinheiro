@@ -728,7 +728,10 @@
     .admin-opcao span { color: var(--texto-suave); font-size: .9rem; }
     .admin-opcao:hover, .admin-opcao:focus-visible { border-color: var(--ouro); }
     .admin-opcao.destaque { border-color: var(--ouro); background: rgba(245, 184, 0, .1); }
-    .btn-link-admin { background: none; border: 0; padding: 0; color: var(--ouro); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .troca-modo { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px; border-radius: 999px; border: 1px solid var(--borda); background: var(--fundo-alt); }
+    .troca-modo > * { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: transparent; color: var(--texto); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }
+    .troca-modo .ativo { background: var(--ouro); color: #111; cursor: default; }
+    .troca-modo button:hover { color: var(--ouro); }
     .admin-secao { border: 1px solid var(--borda); border-radius: 14px; margin-top: 12px; background: var(--card-2); }
     .admin-secao summary { cursor: pointer; padding: 14px 16px; font-weight: 600; list-style: none; display: flex; justify-content: space-between; }
     .admin-secao summary::-webkit-details-marker { display: none; }
@@ -2732,8 +2735,8 @@
         return;
       }
       $('#admin-caixa').innerHTML = topo +
-        '<p class="passo-dica">Altere o que precisar e toque em <strong>Salvar alterações</strong>. Os clientes veem a mudança ao abrir o site. ' +
-        '<button type="button" class="btn-link-admin" data-admin="gestao">Ir para o modo gestão →</button></p>' +
+        '<div class="troca-modo" role="group" aria-label="Trocar de modo"><button type="button" data-admin="gestao">Modo gestão</button><span class="ativo" aria-current="page">Editar o site</span></div>' +
+        '<p class="passo-dica">Altere o que precisar e toque em <strong>Salvar alterações</strong>. Os clientes veem a mudança ao abrir o site.</p>' +
         '<div id="admin-editor">' + editorAdmin() + '</div>' +
         '<div class="admin-acoes"><p class="erro" id="admin-msg" role="alert"></p><div class="mont-nav">' +
         '<button type="button" class="btn btn-secundario" data-admin="sair">Sair</button>' +
@@ -2777,7 +2780,7 @@
           senhaAdmin = credencial;
           guardarLogin(credencial);
           rascunho = copia(CONFIG);
-          modoAdmin = 'escolha';
+          modoAdmin = window.location.hash === '#editar-site' ? 'site' : 'escolha';
           renderAdmin();
           return;
         }
@@ -2832,7 +2835,7 @@
         if (senhaAdmin && $('#admin-editor')) lerFormulario(); // guarda o que foi digitado
         painel.hidden = true;
         document.body.style.overflow = '';
-        if (window.location.hash === '#admin') history.replaceState(null, '', window.location.pathname + window.location.search);
+        if (window.location.hash === '#admin' || window.location.hash === '#editar-site') history.replaceState(null, '', window.location.pathname + window.location.search);
       };
 
       // 5 toques seguidos no logo do topo abrem o painel
@@ -2845,6 +2848,8 @@
         if (toques >= 5) { toques = 0; abrir(); }
       });
       if (window.location.hash === '#admin') abrir();
+      // Vindo da gestão pelo botão "Editar o site": abre direto no editor
+      if (window.location.hash === '#editar-site') { modoAdmin = 'site'; abrir(); }
 
       painel.addEventListener('change', (e) => {
         if (e.target.id === 'admin-foto-arquivo') enviarFotoAdmin(e.target.files[0]);
