@@ -17,6 +17,7 @@
 //   PUT   /gestao/cardapio-dia      -> o que acabou hoje e quantos receberam o cardápio
 //   POST  /gestao/entregadores      -> cadastra entregador (devolve o código de acesso UMA vez)
 //   PATCH /gestao/entregadores/<id> -> ativa/desativa ou gera código novo
+//   DELETE /gestao/entregadores/<id> -> exclui (o histórico das entregas dele continua guardado)
 //
 // App do entregador (WhatsApp + código de 6 números no cabeçalho "Authorization: Entregador <base64>"):
 //   POST  /entregador/entrar               -> confere o acesso
@@ -458,7 +459,7 @@ async function criarEntregador(request, env, json) {
 }
 
 async function mudarEntregador(request, env, json, id) {
-  const atual = await env.DB.prepare('SELECT id FROM entregadores WHERE id = ?').bind(id).first();
+  const atual = await env.DB.prepare("SELECT id FROM entregadores WHERE id = ? AND telefone NOT LIKE 'excluido:%'").bind(id).first();
   if (!atual) return json({ erro: 'Entregador não encontrado.' }, 404);
   const { dados: d, erro } = await lerJSON(request);
   if (erro) return json({ erro }, 400);
@@ -469,6 +470,24 @@ async function mudarEntregador(request, env, json, id) {
     await env.DB.prepare('UPDATE entregadores SET codigo_hash = ? WHERE id = ?').bind(await hashCodigo(codigo), id).run();
   }
   return json(codigo ? { ok: true, codigo } : { ok: true });
+}
+
+// Exclui o entregador. Quem nunca fez entrega é apagado de vez. Quem já fez sai da equipe e perde o
+// acesso e o WhatsApp guardado, mas o nome fica nas entregas antigas (senão o histórico quebraria).
+// O WhatsApp fica livre: dá para cadastrar a mesma pessoa de novo depois.
+async function excluirEntregador(env, json, id) {
+  const atual = await env.DB.prepare("SELECT id FROM entregadores WHERE id = ? AND telefone NOT LIKE 'excluido:%'").bind(id).first();
+  if (!atual) return json({ erro: 'Entregador não encontrado.' }, 404);
+  const rua = await env.DB.prepare("SELECT COUNT(*) AS n FROM entregas e JOIN pedidos p ON p.id = e.pedido_id WHERE e.entregador_id = ? AND p.status = 'saiu' AND p.cancelado = 0").bind(id).first();
+  if (rua.n) return json({ erro: 'Ele ainda tem ' + rua.n + ' entrega(s) na rua. Conclua ou passe para outro entregador antes de excluir.' }, 400);
+  const feitas = await env.DB.prepare('SELECT COUNT(*) AS n FROM entregas WHERE entregador_id = ?').bind(id).first();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM push_inscricoes WHERE entregador_id = ?').bind(id),
+    feitas.n
+      ? env.DB.prepare("UPDATE entregadores SET ativo = 0, codigo_hash = '', telefone = 'excluido:' || id WHERE id = ?").bind(id)
+      : env.DB.prepare('DELETE FROM entregadores WHERE id = ?').bind(id)
+  ]);
+  return json({ ok: true });
 }
 
 // Confere o acesso do entregador. Depois de 8 erros em 15 minutos, bloqueia aquele WhatsApp por um tempo.
@@ -649,5 +668,6 @@ export async function rotasGestao(request, env, pathname, json, exigirAdmin) {
   if (pathname === '/gestao/cardapio-dia' && metodo === 'PUT') return salvarCardapioDia(request, env, json);
   if (pathname === '/gestao/entregadores' && metodo === 'POST') return criarEntregador(request, env, json);
   if (comId('entregadores') && metodo === 'PATCH') return mudarEntregador(request, env, json, comId('entregadores'));
+  if (comId('entregadores') && metodo === 'DELETE') return excluirEntregador(env, json, comId('entregadores'));
   return json({ erro: 'Não encontrado.' }, 404);
 }

@@ -73,6 +73,7 @@ main{flex:999 1 560px;min-width:0;padding-block:26px 56px;padding-left:max(16px,
 .btn:hover{border-color:var(--ink)}
 .btn.gold{background:var(--gold);border-color:var(--gold)}.btn.gold:hover{background:#FFCB2E}
 .btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}.btn.dark:hover{background:#3A3630}
+.btn.perigo{color:var(--bad);border-color:var(--bad)}.btn.perigo:hover{background:var(--bad-bg)}.btn.perigo.cheio{background:var(--bad);color:#fff}
 .btn.sm{min-height:38px;padding:0 12px;font-size:13px}
 .btn.wide{width:100%;min-height:50px;font-size:16px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
@@ -106,6 +107,7 @@ textarea.inp{padding:10px 12px;min-height:70px;resize:vertical}
 .alert.bad{background:var(--bad-bg);color:#7E1F12}.alert.warn{background:var(--gold-bg);color:var(--gold-ink)}.alert.ok{background:var(--ok-bg);color:var(--ok)}
 .list-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line3)}
 .list-row:first-of-type{border-top:0}
+.list-row.eq{flex-wrap:wrap}.list-row.eq .grow{flex:1 1 230px}
 .grow{flex:1;min-width:0}
 .hbar{display:grid;grid-template-columns:minmax(0,150px) 1fr 36px;align-items:center;gap:12px;font-size:14px}
 .hbar .track{height:12px;background:var(--line3);border-radius:999px;overflow:hidden}
@@ -361,7 +363,7 @@ async function recarregar() {
   S.pedidos = d.pedidos.map((p) => ({ id: String(p.id), data: p.data, num: p.num, hora: minutos(p.criado_em), criado: p.criado_em, clienteId: p.cliente_id ? String(p.cliente_id) : null, nome: p.nome, tel: p.telefone, itens: p.itens || {}, canal: p.canal, receber: p.receber, endereco: p.endereco, pagamento: p.pagamento, valor: p.valor / 100, pagoValor: p.pago / 100, status: p.status, confirmar: !!p.confirmar, aviso: p.aviso }));
   S.pagamentos = d.pagamentos.map((x) => ({ conta: x.conta, data: x.data, hora: minutos(x.criado_em), valor: x.valor / 100, forma: x.forma }));
   S.lembretes = d.lembretes.map((x) => ({ conta: x.conta, data: x.data, hora: minutos(x.criado_em), tom: x.tom }));
-  S.entregadores = (d.entregadores || []).map((x) => ({ id: String(x.id), nome: x.nome, tel: x.telefone, ativo: !!x.ativo }));
+  S.entregadores = (d.entregadores || []).map((x) => ({ id: String(x.id), nome: x.nome, tel: x.telefone, ativo: !!x.ativo, excluido: String(x.telefone).startsWith('excluido:') }));
   S.entregas = {}; (d.entregas || []).forEach((x) => { S.entregas[String(x.pedido_id)] = { entregadorId: String(x.entregador_id), saiu: x.enviado_em, entregue: x.entregue_em, naoRecebeu: !!x.nao_recebeu }; });
   S.acabou = d.cardapio.acabou || [];
   S.envio = { enviados: d.cardapio.enviados, enviado_em: d.cardapio.enviado_em };
@@ -853,6 +855,7 @@ VIEWS.cozinha = function () {
 VIEWS.entregadores = function () {
   const u = S.ui.en || (S.ui.en = { nome: '', tel: '', erro: '' });
   const linkApp = location.origin + '/entregador/';
+  const equipe = S.entregadores.filter((x) => !x.excluido); // excluídos só aparecem no histórico
   const hj = pedidosHoje();
   const cod = S.ui.codigo;
   return topo('Entregadores', 'Cada entregador usa o app no celular dele, com o WhatsApp e um código de 6 números. O pedido aparece lá quando você toca em “Enviar ao entregador”, na Cozinha.') +
@@ -861,11 +864,11 @@ VIEWS.entregadores = function () {
       '<span>App: <b>' + esc(linkApp) + '</b> · no celular, abra o link e toque em “Instalar” ou “Adicionar à tela inicial”.</span>' +
       '<div class="row-actions" style="justify-content:flex-start"><a class="btn sm gold" target="_blank" rel="noopener" href="' + linkWa(cod.tel, 'Oi, ' + primeiro(cod.nome) + '! Este é o app de entregas do Restaurante Pinheiro: ' + linkApp + '\nEntre com o seu WhatsApp e o código ' + cod.codigo + '.') + '">Enviar pelo WhatsApp</a><button class="btn sm" data-act="fecharCodigo">Já passei o código</button></div></div>' : '') +
     '<section class="card"><h2 style="margin-bottom:10px">Equipe</h2>' +
-    (S.entregadores.length ? S.entregadores.map((x) => {
+    (equipe.length ? equipe.map((x) => {
       const meus = hj.filter((p) => S.entregas[p.id] && S.entregas[p.id].entregadorId === x.id);
       const rua = meus.filter((p) => p.status === 'saiu').length, ok = meus.filter((p) => p.status === 'entregue').length;
-      return '<div class="list-row"><div class="grow"><b>' + esc(x.nome) + '</b>' + (x.ativo ? '' : ' <span class="chip n">desativado</span>') + '<div class="sub">' + esc(formataTel(x.tel)) + ' · hoje: ' + ok + ' entregue(s)' + (rua ? ', ' + rua + ' na rua' : '') + '</div></div>' +
-        '<button class="btn sm" data-act="codigoEnt" data-id="' + x.id + '">Gerar código novo</button><button class="btn sm" data-act="ativoEnt" data-id="' + x.id + '">' + (x.ativo ? 'Desativar' : 'Ativar') + '</button></div>';
+      return '<div class="list-row eq"><div class="grow"><b>' + esc(x.nome) + '</b>' + (x.ativo ? '' : ' <span class="chip n">desativado</span>') + '<div class="sub">' + esc(formataTel(x.tel)) + ' · hoje: ' + ok + ' entregue(s)' + (rua ? ', ' + rua + ' na rua' : '') + '</div></div>' +
+        '<button class="btn sm" data-act="codigoEnt" data-id="' + x.id + '">Gerar código novo</button><button class="btn sm" data-act="ativoEnt" data-id="' + x.id + '">' + (x.ativo ? 'Desativar' : 'Ativar') + '</button><button class="btn sm perigo" data-act="excluirEnt" data-id="' + x.id + '" aria-label="Excluir ' + esc(x.nome) + '">Excluir</button></div>';
     }).join('') : '<p class="sub">Nenhum entregador cadastrado ainda.</p>') + '</section>' +
     '<form class="card" data-form="entregador" style="display:flex;flex-direction:column;gap:12px"><h2>Novo entregador</h2>' +
     '<div class="field"><label for="en-nome">Nome</label><input id="en-nome" class="inp" data-inp="en" data-k="nome" value="' + esc(u.nome) + '"></div>' +
@@ -975,6 +978,10 @@ function modalHTML() {
     const p = S.pedidos.find((x) => x.id === m.id);
     corpo = '<h2 id="dlg-t">Cancelar o pedido #' + (p ? p.num : '') + '?</h2><p style="margin:0">' + (p ? esc(nomePedido(p)) + ' · ' + esc(descricaoItens(p)) + ' · ' + R(p.valor) : '') + '. O pedido sai da cozinha e não conta mais nas vendas nem no fiado.</p><div class="dlg-foot"><button class="btn" data-act="fechar">Voltar</button><button class="btn dark" data-act="cancelarOk">Cancelar pedido</button></div>';
   }
+  else if (m.tipo === 'excluirEnt') {
+    const e = S.entregadores.find((x) => x.id === m.id);
+    corpo = '<h2 id="dlg-t">Excluir ' + esc(e ? e.nome : 'entregador') + '?</h2><p style="margin:0">' + (e ? esc(formataTel(e.tel)) + '. ' : '') + 'Sai da equipe e não entra mais no app. <b>Não dá para desfazer.</b> As entregas que já fez continuam no histórico.</p><p class="sub" style="margin:0">Se for só por um tempo, use “Desativar”.</p><div class="dlg-foot"><button class="btn" data-act="fechar">Voltar</button><button class="btn perigo cheio" data-act="excluirEntOk">Excluir</button></div>';
+  }
   return '<div class="ov" data-act="fora"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t">' + corpo + '</div></div>';
 }
 
@@ -1024,6 +1031,8 @@ const ACT = {
   entregueManual: (d) => { const p = S.pedidos.find((x) => x.id === d.id); acao(() => api('PATCH', '/gestao/pedidos/' + p.id, { status: 'entregue' }), 'Pedido #' + p.num + ' marcado como entregue.'); },
   codigoEnt: (d) => { const e = S.entregadores.find((x) => x.id === d.id); let r; acao(async () => { r = await api('PATCH', '/gestao/entregadores/' + e.id, { novoCodigo: true }); }, 'Código novo gerado. O código antigo parou de funcionar.').then((ok) => { if (ok) { S.ui.codigo = { nome: e.nome, tel: e.tel, codigo: r.codigo }; render(true); } }); },
   ativoEnt: (d) => { const e = S.entregadores.find((x) => x.id === d.id); acao(() => api('PATCH', '/gestao/entregadores/' + e.id, { ativo: !e.ativo }), e.ativo ? e.nome + ' desativado. Não entra mais no app.' : e.nome + ' ativado.'); },
+  excluirEnt: (d) => { S.ui.modal = { tipo: 'excluirEnt', id: d.id }; render(); },
+  excluirEntOk: () => { const e = S.entregadores.find((x) => x.id === S.ui.modal.id); S.ui.modal = null; S.ui.codigo = null; acao(() => api('DELETE', '/gestao/entregadores/' + e.id), e.nome + ' foi excluído da equipe.'); },
   fecharCodigo: () => { S.ui.codigo = null; render(); },
   recebiPedido: (d) => { const p = S.pedidos.find((x) => x.id === d.id); acao(() => api('POST', '/gestao/pagamentos', { conta: 'pedido:' + p.id, valor: centavos(p.valor - p.pagoValor), forma: p.pagamento }), 'Recebido ' + R(p.valor - p.pagoValor) + ' do pedido #' + p.num + '.'); },
   cancelarPedido: (d) => { S.ui.modal = { tipo: 'cancelar', id: d.id }; render(); },
@@ -1218,7 +1227,7 @@ document.addEventListener('change', (ev) => { const el = ev.target; if (el.datas
 document.addEventListener('input', (ev) => { const el = ev.target; if (el.dataset && el.dataset.inp && INP[el.dataset.inp]) INP[el.dataset.inp](el); });
 document.addEventListener('submit', (ev) => { const f = ev.target.closest('[data-form]'); if (!f) return; ev.preventDefault(); SUBMIT[f.dataset.form](); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.ui.modal) { S.ui.modal = null; S.ui.pg = null; render(); } });
-window.addEventListener('hashchange', () => { S.ui.modal = null; S.ui.codigo = null; render(true); });
+window.addEventListener('hashchange', () => { S.ui.modal = null; S.ui.codigo = null; if (S.ui.en) S.ui.en.erro = ''; render(true); });
 
 // Atualiza sozinho a cada 30 segundos, se ninguém estiver digitando ou com janela aberta
 setInterval(async () => {
