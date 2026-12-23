@@ -22,8 +22,13 @@
 //   POST  /entregador/entrar               -> confere o acesso
 //   GET   /entregador/pedidos              -> as entregas dele de hoje
 //   POST  /entregador/pedidos/<id>/entregue -> marca entregue (e, se ele cobrou, registra o pagamento)
+//   POST  /entregador/avisos               -> inscreve este celular para receber notificação de entrega nova
+//   DELETE /entregador/avisos              -> desliga a notificação neste celular
+//   POST  /entregador/avisos/teste         -> manda uma notificação de teste para ele mesmo
 //
 // Dinheiro sempre em centavos. Horário de Recife (UTC-3, sem horário de verão).
+
+import { avisarEntregador } from './push.js';
 
 const FUSO_MS = 3 * 60 * 60 * 1000;
 const FORMAS_NA_HORA = ['pix', 'cartao', 'dinheiro'];
@@ -412,7 +417,17 @@ async function mudarPedido(request, env, json, id) {
   const chaves = Object.keys(mud);
   if (chaves.length) ops.unshift(env.DB.prepare('UPDATE pedidos SET ' + chaves.map((k) => k + ' = ?').join(', ') + ' WHERE id = ?').bind(...chaves.map((k) => mud[k]), id));
   if (ops.length) await env.DB.batch(ops);
-  return json({ ok: true });
+  // Notificação no celular do entregador (chega com o app fechado)
+  let aviso = null;
+  if (d.entregador_id !== undefined) {
+    const end = texto(atual.endereco, 80);
+    aviso = await avisarEntregador(env, Number(d.entregador_id), {
+      titulo: '🛵 Entrega nova! #' + atual.num,
+      texto: texto(atual.nome, 40) + (end ? ' · ' + end : ''),
+      tag: 'entrega-' + id
+    });
+  }
+  return json(aviso ? { ok: true, aviso } : { ok: true });
 }
 
 /* ===================== ENTREGADORES ===================== */
@@ -514,11 +529,34 @@ async function marcarEntregue(request, env, json, ent, id) {
   return json({ ok: true });
 }
 
+// Guarda a inscrição de aviso deste celular (um entregador pode ter mais de um celular)
+async function inscreverAvisos(request, env, json, ent) {
+  const { dados: d, erro } = await lerJSON(request, 4000);
+  if (erro) return json({ erro }, 400);
+  const endpoint = String(d.endpoint || ''), k = d.keys || {};
+  if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000 || !k.p256dh || !k.auth) return json({ erro: 'Inscrição de aviso inválida.' }, 400);
+  await env.DB.prepare('INSERT INTO push_inscricoes (entregador_id, endpoint, p256dh, auth, criado_em) VALUES (?, ?, ?, ?, ?) ' +
+    'ON CONFLICT(endpoint) DO UPDATE SET entregador_id = excluded.entregador_id, p256dh = excluded.p256dh, auth = excluded.auth')
+    .bind(ent.id, endpoint, String(k.p256dh).slice(0, 200), String(k.auth).slice(0, 100), agoraLocal().carimbo).run();
+  return json({ ok: true });
+}
+async function desinscreverAvisos(request, env, json) {
+  const { dados: d } = await lerJSON(request, 4000);
+  if (d && d.endpoint) await env.DB.prepare('DELETE FROM push_inscricoes WHERE endpoint = ?').bind(String(d.endpoint)).run();
+  return json({ ok: true });
+}
+
 async function rotasEntregador(request, env, pathname, json) {
   const { ent, resposta } = await acessoEntregador(request, env, json);
   if (resposta) return resposta;
   const metodo = request.method;
-  if (pathname === '/entregador/entrar' && metodo === 'POST') return json({ ok: true, nome: ent.nome });
+  if (pathname === '/entregador/entrar' && metodo === 'POST') return json({ ok: true, nome: ent.nome, chaveAvisos: env.VAPID_PUBLICO || '' });
+  if (pathname === '/entregador/avisos' && metodo === 'POST') return inscreverAvisos(request, env, json, ent);
+  if (pathname === '/entregador/avisos' && metodo === 'DELETE') return desinscreverAvisos(request, env, json);
+  if (pathname === '/entregador/avisos/teste' && metodo === 'POST') {
+    const r = await avisarEntregador(env, ent.id, { titulo: '✅ Avisos ligados', texto: 'Pronto! Quando o restaurante mandar uma entrega, o aviso chega aqui.', tag: 'teste' });
+    return json(Object.assign({ ok: r.enviados > 0 }, r));
+  }
   if (pathname === '/entregador/pedidos' && metodo === 'GET') return pedidosDoEntregador(env, json, ent);
   const m = /^\/entregador\/pedidos\/(\d+)\/entregue$/.exec(pathname);
   if (m && metodo === 'POST') return marcarEntregue(request, env, json, ent, Number(m[1]));

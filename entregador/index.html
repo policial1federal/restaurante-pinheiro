@@ -62,6 +62,7 @@
   .modal .caixa{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
   .modal h3{font-size:18px}.modal p{color:var(--sub);font-size:14px}
   .instalar{background:var(--card2);border:1px dashed var(--ouro);border-radius:14px;padding:12px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:center}
+  .instalar.ok-av{border-style:solid;border-color:#2e7d5b}
   .instalar .btn{min-height:40px;padding:8px 12px;font-size:13px;flex:none}
   .toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#f5f5f5;color:#111;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:30;max-width:90vw;text-align:center}
 </style>
@@ -130,6 +131,32 @@ function avisarNovas(novas) {
   } catch (e) { /* sem notificação */ }
 }
 
+/* ---------- Notificação de verdade (chega com o app fechado e o celular bloqueado) ---------- */
+const temPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const ehIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const instalado = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+function chaveBytes(b64) {
+  const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+// Inscreve este celular e guarda a inscrição na API. "testar" manda um aviso de teste logo em seguida.
+async function ligarAvisos(testar) {
+  if (!temPush) throw new Error(ehIphone && !instalado ? "No iPhone, primeiro adicione o app à Tela de Início (Compartilhar > Adicionar à Tela de Início) e abra por lá." : "Este celular não aceita avisos.");
+  if (Notification.permission === "default") await Notification.requestPermission();
+  if (Notification.permission !== "granted") throw new Error("Os avisos estão bloqueados. Libere nas configurações do celular: Notificações > Pinheiro Entregas.");
+  const reg = await navigator.serviceWorker.ready;
+  const d = await api("POST", "/entregador/entrar");
+  if (!d.chaveAvisos) throw new Error("O restaurante ainda não ligou os avisos.");
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(d.chaveAvisos) });
+  await api("POST", "/entregador/avisos", sub.toJSON());
+  S.avisosOk = true;
+  if (testar) {
+    const t = await api("POST", "/entregador/avisos/teste");
+    toast(t.ok ? "Avisos ligados! Chegou uma notificação de teste." : "Avisos ligados, mas o teste não saiu. Tente de novo.");
+  }
+}
+
 async function carregar() {
   const d = await api('GET', '/entregador/pedidos');
   S.nome = d.entregador.nome;
@@ -169,12 +196,19 @@ function cartao(p) {
     (tel ? '<a class="a-zap" href="https://wa.me/55' + tel + '?text=' + encodeURIComponent('Oi, ' + p.nome.split(' ')[0] + '! Sou o entregador do Restaurante Pinheiro, estou chegando com seu almoço.') + '" target="_blank" rel="noopener">WhatsApp</a>' : '<a class="a-zap" style="opacity:.4" aria-disabled="true">Sem tel.</a>') + '</div>' +
     '<button class="btn feito" data-entregue="' + p.id + '">✔ Entreguei</button></article>';
 }
+function blocoAvisos() {
+  if (ehIphone && !instalado && !temPush) return '<div class="instalar"><span>🔔 Para receber avisos no iPhone: toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois abra o app por lá.</span></div>';
+  if (!temPush) return "";
+  if (Notification.permission === "denied") return '<div class="instalar"><span>🔕 Os avisos estão bloqueados. Libere em Configurações > Notificações do celular.</span></div>';
+  if (Notification.permission === "granted" && S.avisosOk) return '<div class="instalar ok-av"><span>🔔 Avisos ligados. Chega notificação mesmo com o celular bloqueado.</span><button class="btn sec" id="b-teste">Testar</button></div>';
+  return '<div class="instalar"><span>🔔 Ligue os avisos para saber na hora quando chegar entrega nova, mesmo com o celular bloqueado.</span><button class="btn" id="b-notif">Ativar avisos</button></div>';
+}
 function telaEntregas() {
   const rua = S.pedidos.filter((p) => p.status === 'saiu');
   const feitas = S.pedidos.filter((p) => p.status === 'entregue');
   return '<header class="topo"><div class="marca">Pinheiro<small>ENTREGAS</small></div><div class="eu"><b>' + esc(S.nome) + '</b><span class="ponto' + (S.online ? '' : ' off') + '"></span> ' + (S.online ? 'conectado' : 'sem internet') + '</div></header><main>' +
     (avisoInstalar ? '<div class="instalar"><span>Instale o app para abrir direto da tela do celular.</span><button class="btn" id="b-instalar">Instalar</button></div>' : '') +
-    ('Notification' in window && Notification.permission === 'default' ? '<div class="instalar"><span>Quer ser avisado quando chegar entrega nova?</span><button class="btn" id="b-notif">Ativar avisos</button></div>' : '') +
+    blocoAvisos() +
     '<div class="resumo"><div class="kpi"><span>Para entregar</span><b>' + rua.length + '</b></div><div class="kpi"><span>Entregues hoje</span><b>' + feitas.length + '</b></div></div>' +
     '<h2>Para entregar</h2>' + (rua.length ? rua.map(cartao).join('') : '<div class="vazio"><div class="e">🛵</div>Nenhuma entrega com você agora.<br>Quando o restaurante enviar, aparece aqui e o celular vibra.</div>') +
     (feitas.length ? '<h2>Entregues hoje</h2>' + feitas.slice().reverse().map(cartao).join('') : '') +
@@ -216,6 +250,7 @@ document.addEventListener('submit', async (ev) => {
     await api('POST', '/entregador/entrar', null, a);
     acesso = a; try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch (e) { /* vale só agora */ }
     await carregar();
+    if (temPush && Notification.permission === 'granted') ligarAvisos(false).then(render).catch(() => {});
   } catch (e) { S.erroLogin = e.message; }
   S.ocupado = false; render();
 });
@@ -227,7 +262,7 @@ document.addEventListener('click', async (ev) => {
   if (t.hasAttribute && t.hasAttribute('data-fora')) return concluir('voltar');
   if (t.id === 'b-sair') return sair('');
   if (t.id === 'b-atualizar') { try { await carregar(); toast('Atualizado.'); } catch (e) { toast(e.message); } return render(); }
-  if (t.id === 'b-notif') { try { await Notification.requestPermission(); } catch (e) {} return render(); }
+  if (t.id === 'b-notif' || t.id === 'b-teste') { t.disabled = true; try { await ligarAvisos(true); } catch (e) { toast(e.message); } return render(); }
   if (t.id === 'b-instalar' && avisoInstalar) { avisoInstalar.prompt(); avisoInstalar = null; return render(); }
 });
 
@@ -247,6 +282,7 @@ setInterval(async () => {
   if (!acesso) return;
   try { await carregar(); } catch (e) { if (!S.nome) S.erroLogin = e.message; }
   render();
+  if (S.nome && temPush && Notification.permission === 'granted') ligarAvisos(false).then(render).catch(() => {});
 })();
 </script>
 </body>

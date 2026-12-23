@@ -136,3 +136,14 @@ CREATE TABLE IF NOT EXISTS falhas_acesso (
   criado_em TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS falhas_acesso_chave ON falhas_acesso(chave, criado_em);
+
+-- Avisos no celular do entregador (Web Push): um registro por celular inscrito
+CREATE TABLE IF NOT EXISTS push_inscricoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  entregador_id INTEGER NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  criado_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS push_inscricoes_entregador ON push_inscricoes(entregador_id);
