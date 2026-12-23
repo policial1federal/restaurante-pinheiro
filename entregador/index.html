@@ -144,17 +144,23 @@ async function ligarAvisos(testar) {
   if (!temPush) throw new Error(ehIphone && !instalado ? "No iPhone, primeiro adicione o app à Tela de Início (Compartilhar > Adicionar à Tela de Início) e abra por lá." : "Este celular não aceita avisos.");
   if (Notification.permission === "default") await Notification.requestPermission();
   if (Notification.permission !== "granted") throw new Error("Os avisos estão bloqueados. Libere nas configurações do celular: Notificações > Pinheiro Entregas.");
+  // Uma inscrição por vez: duas ao mesmo tempo criariam dois endereços e um deles não receberia nada
+  if (!inscrevendo) inscrevendo = inscrever().finally(() => { inscrevendo = null; });
+  await inscrevendo;
+  S.avisosOk = true;
+  if (testar) {
+    const t = await api("POST", "/entregador/avisos/teste");
+    toast(t.ok ? "Avisos ligados! Vai chegar uma notificação de teste." : "Avisos ligados, mas o teste não saiu. Tente de novo.");
+  }
+}
+let inscrevendo = null;
+async function inscrever() {
   const reg = await navigator.serviceWorker.ready;
   const d = await api("POST", "/entregador/entrar");
   if (!d.chaveAvisos) throw new Error("O restaurante ainda não ligou os avisos.");
   let sub = await reg.pushManager.getSubscription();
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(d.chaveAvisos) });
   await api("POST", "/entregador/avisos", sub.toJSON());
-  S.avisosOk = true;
-  if (testar) {
-    const t = await api("POST", "/entregador/avisos/teste");
-    toast(t.ok ? "Avisos ligados! Chegou uma notificação de teste." : "Avisos ligados, mas o teste não saiu. Tente de novo.");
-  }
 }
 
 async function carregar() {
@@ -199,6 +205,7 @@ function cartao(p) {
 function blocoAvisos() {
   if (ehIphone && !instalado && !temPush) return '<div class="instalar"><span>🔔 Para receber avisos no iPhone: toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois abra o app por lá.</span></div>';
   if (!temPush) return "";
+  if (S.ligando) return '<div class="instalar" role="status"><span>⏳ Ligando os avisos… Pode levar alguns segundos. Não feche o app.</span></div>';
   if (Notification.permission === "denied") return '<div class="instalar"><span>🔕 Os avisos estão bloqueados. Libere em Configurações > Notificações do celular.</span></div>';
   if (Notification.permission === "granted" && S.avisosOk) return '<div class="instalar ok-av"><span>🔔 Avisos ligados. Chega notificação mesmo com o celular bloqueado.</span><button class="btn sec" id="b-teste">Testar</button></div>';
   return '<div class="instalar"><span>🔔 Ligue os avisos para saber na hora quando chegar entrega nova, mesmo com o celular bloqueado.</span><button class="btn" id="b-notif">Ativar avisos</button></div>';
@@ -262,7 +269,12 @@ document.addEventListener('click', async (ev) => {
   if (t.hasAttribute && t.hasAttribute('data-fora')) return concluir('voltar');
   if (t.id === 'b-sair') return sair('');
   if (t.id === 'b-atualizar') { try { await carregar(); toast('Atualizado.'); } catch (e) { toast(e.message); } return render(); }
-  if (t.id === 'b-notif' || t.id === 'b-teste') { t.disabled = true; try { await ligarAvisos(true); } catch (e) { toast(e.message); } return render(); }
+  if (t.id === 'b-notif' || t.id === 'b-teste') {
+    if (S.ligando) return;
+    S.ligando = true; render(); // a primeira vez demora: mostra que está ligando
+    try { await ligarAvisos(true); } catch (e) { toast(e.message); }
+    S.ligando = false; return render();
+  }
   if (t.id === 'b-instalar' && avisoInstalar) { avisoInstalar.prompt(); avisoInstalar = null; return render(); }
 });
 
