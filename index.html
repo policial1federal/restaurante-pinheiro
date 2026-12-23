@@ -26,8 +26,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://restaurante-pinheiro.pages.dev/">
 
-  <!-- Ícone da aba (chapéu de chef) -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Cg fill='%23F5B800'%3E%3Ccircle cx='21' cy='26' r='10'/%3E%3Ccircle cx='32' cy='19' r='12'/%3E%3Ccircle cx='43' cy='26' r='10'/%3E%3Crect x='17' y='28' width='30' height='16'/%3E%3Crect x='15' y='46' width='34' height='7' rx='2'/%3E%3C/g%3E%3C/svg%3E">
+  <!-- Ícone da aba (pinheiro) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111'/%3E%3Cg fill=%27%23F5B800%27%3E%3Cpath d=%27M32 6 45 22h-6l10 13h-6l11 14H14l11-14h-6l10-13h-6z%27/%3E%3Crect x=%2728.5%27 y=%2748%27 width=%277%27 height=%2710%27 rx=%271.5%27/%3E%3C/g%3E%3C/svg%3E">
 
   <!-- Fontes do Google: Kaushan Script (títulos) e Poppins (textos) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -766,8 +766,7 @@
     <div class="container cabecalho">
       <a href="#inicio" class="logo" aria-label="Restaurante Pinheiro – voltar ao início">
         <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
-          <circle cx="21" cy="26" r="10"/><circle cx="32" cy="19" r="12"/><circle cx="43" cy="26" r="10"/>
-          <rect x="17" y="28" width="30" height="16"/><rect x="15" y="46" width="34" height="7" rx="2"/>
+          <path d="M32 3 47 22h-7l11 14h-7l12 15H10l12-15h-7l11-14h-7z"/><rect x="28" y="50" width="8" height="11" rx="1.5"/>
         </svg>
         <span class="logo-nome"><small>Restaurante</small>Pinheiro</span>
       </a>
@@ -1143,8 +1142,7 @@
       <div>
         <a href="#inicio" class="logo" aria-label="Restaurante Pinheiro – voltar ao início">
           <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
-            <circle cx="21" cy="26" r="10"/><circle cx="32" cy="19" r="12"/><circle cx="43" cy="26" r="10"/>
-            <rect x="17" y="28" width="30" height="16"/><rect x="15" y="46" width="34" height="7" rx="2"/>
+            <path d="M32 3 47 22h-7l11 14h-7l12 15H10l12-15h-7l11-14h-7z"/><rect x="28" y="50" width="8" height="11" rx="1.5"/>
           </svg>
           <span class="logo-nome"><small>Restaurante</small>Pinheiro</span>
         </a>
@@ -1410,7 +1408,11 @@
     /* ---------- Dados salvos pelo painel do admin (Cloudflare) ----------
        Ao abrir, o site busca a configuração salva pelo admin.
        Se a internet falhar, usa os valores escritos acima como reserva. */
-    const API_URL = 'https://restaurante-pinheiro-api.marcony-123456.workers.dev';
+    // Simulação: só no computador (localhost), aberto pelo simulador, usa a API de teste local.
+    // No site publicado isso nunca acontece: lá vale sempre a API de verdade.
+    const MODO_SIMULACAO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
+      (() => { try { return sessionStorage.getItem('pinheiro-simulacao') === '1'; } catch (e) { return false; } })();
+    const API_URL = MODO_SIMULACAO ? 'http://127.0.0.1:8787' : 'https://restaurante-pinheiro-api.marcony-123456.workers.dev';
     // Guarda neste aparelho a última configuração recebida, para usar se a internet demorar
     const CHAVE_CONFIG = 'pinheiro-config-v1';
     async function carregarConfigRemota() {

@@ -218,7 +218,11 @@ a.btn{color:var(--ink)}a.btn.gold{color:var(--ink)}
    Lê e grava tudo na API (Cloudflare Worker + D1), com o mesmo usuário
    e senha do painel do site. Nada de dinheiro fica só no navegador.
    ===================================================================== */
-const API_URL = 'https://restaurante-pinheiro-api.marcony-123456.workers.dev';
+// Simulação: só no computador (localhost), aberto pelo simulador, usa a API de teste local.
+// No site publicado isso nunca acontece: lá vale sempre a API de verdade.
+const MODO_SIMULACAO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
+  (() => { try { return sessionStorage.getItem('pinheiro-simulacao') === '1'; } catch (e) { return false; } })();
+const API_URL = MODO_SIMULACAO ? 'http://127.0.0.1:8787' : 'https://restaurante-pinheiro-api.marcony-123456.workers.dev';
 const CHAVE_LOGIN = 'pinheiro-gestao-login';
 
 /* Cardápio padrão (o mesmo escrito no index.html). A configuração salva no painel do site substitui. */
@@ -301,7 +305,8 @@ const ICON = {
   lembretes: '<path d="M4 5h16v11H9l-5 4z"/>',
   cardapio: '<path d="M5 3h14v18H5z"/><path d="M9 8h6M9 12h6M9 16h4"/>',
   cozinha: '<path d="M4 11h16"/><path d="M6 11v8h12v-8"/><path d="M8 7c0-2 1.8-3 4-3s4 1 4 3"/>',
-  anotar: '<path d="M12 5v14M5 12h14"/>'
+  anotar: '<path d="M12 5v14M5 12h14"/>',
+  moto: '<circle cx="5.5" cy="17" r="3"/><circle cx="18.5" cy="17" r="3"/><path d="M8.5 17h6l3-6h-4l-2-4H9"/><path d="M14.5 11 12 17"/>'
 };
 const ico = (n, s) => '<svg width="' + (s || 20) + '" height="' + (s || 20) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[n] + '</svg>';
 
@@ -319,7 +324,7 @@ function listaExtras() {
 const S = {
   carregado: false, erroCarga: '', ocupado: false,
   hoje: '', hora: 0,
-  clientes: [], empresas: [], pedidos: [], pagamentos: [], lembretes: [], acabou: [], envio: { enviados: 0, enviado_em: '' },
+  clientes: [], empresas: [], pedidos: [], pagamentos: [], lembretes: [], acabou: [], entregadores: [], entregas: {}, envio: { enviados: 0, enviado_em: '' },
   ui: { clienteId: null, empresaId: null, filtro: 'todos', busca: '', buscaCli: '', modal: null, pg: null, nc: null, nf: null, ne: null, edit: null },
   form: null
 };
@@ -356,9 +361,42 @@ async function recarregar() {
   S.pedidos = d.pedidos.map((p) => ({ id: String(p.id), data: p.data, num: p.num, hora: minutos(p.criado_em), criado: p.criado_em, clienteId: p.cliente_id ? String(p.cliente_id) : null, nome: p.nome, tel: p.telefone, itens: p.itens || {}, canal: p.canal, receber: p.receber, endereco: p.endereco, pagamento: p.pagamento, valor: p.valor / 100, pagoValor: p.pago / 100, status: p.status, confirmar: !!p.confirmar, aviso: p.aviso }));
   S.pagamentos = d.pagamentos.map((x) => ({ conta: x.conta, data: x.data, hora: minutos(x.criado_em), valor: x.valor / 100, forma: x.forma }));
   S.lembretes = d.lembretes.map((x) => ({ conta: x.conta, data: x.data, hora: minutos(x.criado_em), tom: x.tom }));
+  S.entregadores = (d.entregadores || []).map((x) => ({ id: String(x.id), nome: x.nome, tel: x.telefone, ativo: !!x.ativo }));
+  S.entregas = {}; (d.entregas || []).forEach((x) => { S.entregas[String(x.pedido_id)] = { entregadorId: String(x.entregador_id), saiu: x.enviado_em, entregue: x.entregue_em, naoRecebeu: !!x.nao_recebeu }; });
   S.acabou = d.cardapio.acabou || [];
   S.envio = { enviados: d.cardapio.enviados, enviado_em: d.cardapio.enviado_em };
+  const naoPagosAgora = naoPagos().map((p) => p.id);
+  if (S.naoPagosVistos) {
+    const novos = naoPagos().filter((p) => !S.naoPagosVistos.has(p.id));
+    if (novos.length) { setTimeout(() => toast('⚠ ' + (novos.length === 1 ? primeiro(nomePedido(novos[0])) + ' não pagou o pedido #' + novos[0].num + ' (' + R(novos[0].valor - novos[0].pagoValor) + '). Envie o lembrete.' : novos.length + ' entregas sem pagamento. Envie os lembretes.')), 50); bipAviso(); }
+  }
+  S.naoPagosVistos = new Set(naoPagosAgora);
   S.carregado = true; S.erroCarga = '';
+}
+// Pedidos entregues em que o entregador avisou "Não recebi o valor" e que ainda não foram pagos
+function naoPagos() { return S.pedidos.filter((p) => S.entregas[p.id] && S.entregas[p.id].naoRecebeu && p.pagoValor < p.valor - 0.004); }
+function bipAviso() {
+  try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 520; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.2, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5); o.start(); o.stop(ctx.currentTime + 0.5); } catch (e) { /* sem som */ }
+}
+function msgPendencia(p) {
+  return 'Olá, ' + primeiro(nomePedido(p)) + '! Tudo bem? Aqui é do Restaurante Pinheiro.\n\n' +
+    'Seu almoço do dia ' + dm(p.data) + ' (pedido #' + p.num + ') foi entregue, mas o pagamento de ' + R(p.valor - p.pagoValor) + ' ficou pendente.\n\n' +
+    'Pode pagar pelo Pix: [CHAVE PIX]\nou no balcão quando passar por aqui.\n\nObrigado!';
+}
+function alertaNaoPagos() {
+  const ps = naoPagos();
+  if (!ps.length) return '';
+  return '<section class="card" style="border:2px solid var(--bad);display:flex;flex-direction:column;gap:10px"><h2 style="color:var(--bad)">⚠ Entregas não pagas (' + ps.length + ')</h2>' +
+    '<p style="margin:0;color:var(--text2);font-size:14px">O entregador avisou que não recebeu o valor. Mande o lembrete pelo WhatsApp e, quando o cliente pagar, toque em “Recebi”.</p>' +
+    ps.map((p) => {
+      const ent = S.entregas[p.id]; const quem = (S.entregadores.find((x) => x.id === ent.entregadorId) || {}).nome || 'entregador';
+      const lem = S.lembretes.filter((l) => l.conta === 'pedido:' + p.id).pop();
+      return '<div class="list-row"><div class="grow"><b>#' + p.num + ' · ' + esc(nomePedido(p)) + ' · ' + R(p.valor - p.pagoValor) + ' (' + FORMAS[p.pagamento] + ')</b>' +
+        '<div class="sub">' + dm(p.data) + ' · entregue' + (ent.entregue ? ' às ' + ent.entregue.slice(11, 16) : '') + ' por ' + esc(quem) + (p.tel ? ' · ' + esc(formataTel(p.tel)) : '') + '</div>' +
+        '<div class="sub">' + (lem ? 'Lembrete enviado em ' + dm(lem.data) + ' às ' + hhmm(lem.hora) : 'Nenhum lembrete enviado ainda') + '</div></div>' +
+        (p.tel ? '<a class="btn sm gold" target="_blank" rel="noopener" href="' + linkWa(p.tel, msgPendencia(p)) + '" data-act="lembretePedido" data-id="' + p.id + '">' + (lem ? 'Lembrar de novo' : 'Enviar lembrete no WhatsApp') + '</a>' : '<span class="chip n">Sem WhatsApp</span>') +
+        '<button class="btn sm" data-act="recebiPedido" data-id="' + p.id + '">Recebi</button></div>';
+    }).join('') + '</section>';
 }
 
 // Faz uma ação na API, recarrega os dados e avisa
@@ -468,12 +506,12 @@ VIEWS.painel = function () {
   const ranking = {}; hj.forEach((p) => (p.itens.misturas || []).forEach((m) => { ranking[m] = (ranking[m] || 0) + (p.itens.qtd || 1); }));
   const top = Object.entries(ranking).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const quem = dev.slice().sort((a, b) => b.aberto - a.aberto).slice(0, 5);
-  const semPagar = naEntregaSemPagar().filter((p) => p.status === 'saiu');
+  const semPagar = naEntregaSemPagar().filter((p) => p.status === 'saiu' || p.status === 'entregue');
   const mov = S.pagamentos.map((p) => ({ data: p.data, hora: p.hora, t: 'Recebido ' + R(p.valor) + ' (' + FORMAS[p.forma] + ') · ' + nomeDaConta(p.conta) }))
     .concat(S.lembretes.map((l) => ({ data: l.data, hora: l.hora, t: 'Lembrete enviado · ' + nomeDaConta(l.conta) })))
     .concat(hj.map((p) => ({ data: p.data, hora: p.hora, t: 'Pedido #' + p.num + ' · ' + nomePedido(p) + ' (' + CANAIS[p.canal] + ', ' + FORMAS[p.pagamento] + ')' })))
     .sort((a, b) => (b.data + hhmm(b.hora)).localeCompare(a.data + hhmm(a.hora))).slice(0, 7);
-  return topo('Painel do dia', 'O que foi vendido, o que já entrou no caixa e o que ainda falta receber.') + alertaPendentes() +
+  return topo('Painel do dia', 'O que foi vendido, o que já entrou no caixa e o que ainda falta receber.') + alertaNaoPagos() + alertaPendentes() +
   (semPagar.length ? '<div class="alert warn"><span><b>' + semPagar.length + ' pedido(s) já saíram sem pagamento registrado</b> (' + R(soma(semPagar, (p) => p.valor - p.pagoValor)) + '). <button class="link" data-act="ir" data-v="cozinha">Ver na Cozinha</button></span></div>' : '') +
   '<section class="kpis" aria-label="Resumo de hoje">' +
     '<div class="card kpi"><span class="l">Vendido hoje</span><span class="v">' + R(vendido) + '</span><span class="s num">' + hj.length + ' pedidos' + (hj.length ? ' · média de ' + R(vendido / hj.length) : '') + '</span></div>' +
@@ -758,7 +796,22 @@ function ticket(p) {
   const c = p.clienteId ? cliente(p.clienteId) : null;
   const e = c && c.empresaId ? empresa(c.empresaId) : null;
   const i = p.itens || {};
-  const prox = { novo: ['Começar a montar', 'btn dark'], montando: ['Pronto', 'btn gold'], pronto: [p.receber === 'entrega' ? 'Saiu para entrega' : 'Entregue', 'btn'] }[p.status];
+  const aFazer = p.status === 'novo' || p.status === 'montando';
+  const prox = aFazer ? (p.receber === 'entrega' ? null : ['Marmita pronta', 'btn gold']) : p.status === 'pronto' && p.receber !== 'entrega' ? ['Entregue ao cliente', 'btn'] : null;
+  const ent = S.entregas[p.id];
+  const entNome = ent ? ((S.entregadores.find((x) => x.id === ent.entregadorId) || {}).nome || 'entregador') : '';
+  const ativos = S.entregadores.filter((x) => x.ativo);
+  const blocoEntrega = (aFazer || p.status === 'pronto') && p.receber === 'entrega'
+    ? (ativos.length
+      ? '<div class="row-actions" style="justify-content:flex-start;gap:6px;flex-wrap:wrap">' +
+        (ativos.length > 1 ? '<select class="inp" id="ent-' + p.id + '" style="flex:1;min-width:120px" aria-label="Entregador do pedido #' + p.num + '">' + ativos.map((x) => '<option value="' + x.id + '">' + esc(x.nome) + '</option>').join('') + '</select>'
+          : '<input type="hidden" id="ent-' + p.id + '" value="' + ativos[0].id + '"><span class="sub">Vai para ' + ico('moto', 14) + ' <b>' + esc(ativos[0].nome) + '</b></span>') +
+        '<button class="btn gold" style="flex:1 1 100%" data-act="enviarEntregador" data-id="' + p.id + '"' + (S.ocupado ? ' disabled' : '') + '>Marmita pronta</button></div>'
+      : '<button class="btn" data-act="ir" data-v="entregadores">Cadastre um entregador para enviar</button>')
+    : p.status === 'saiu' ? '<div class="sub">🛵 Com <b>' + esc(entNome) + '</b>' + (ent ? ' desde ' + ent.saiu.slice(11, 16) : '') + '</div><button class="link" style="align-self:flex-start;font-size:13px" data-act="entregueManual" data-id="' + p.id + '">Marcar como entregue</button>'
+    : p.status === 'entregue' ? '<div class="sub">✅ Entregue' + (ent && ent.entregue ? ' às ' + ent.entregue.slice(11, 16) + ' por ' + esc(entNome) : '') + '</div>' +
+        (ent && ent.naoRecebeu && p.pagoValor < p.valor ? '<div class="obs">⚠ ' + esc(primeiro(entNome)) + ' não recebeu ' + R(p.valor - p.pagoValor) + '</div>' +
+          (p.tel ? '<a class="btn sm gold" target="_blank" rel="noopener" href="' + linkWa(p.tel, msgPendencia(p)) + '" data-act="lembretePedido" data-id="' + p.id + '">Enviar lembrete no WhatsApp</a>' : '') : '') : '';
   const cobrar = !aPrazo(p) && !p.confirmar && p.pagoValor < p.valor;
   return '<article class="ticket ' + p.status + '"><div class="h"><b style="font-size:16px">#' + p.num + ' · ' + esc(nomePedido(p)) + '</b><span class="sub num">' + hhmm(p.hora) + '</span></div>' +
     (e ? '<div class="sub">' + esc(e.nome) + (c.setor || c.andar ? ' · ' + esc([c.setor, c.andar ? c.andar + ' andar' : ''].filter(Boolean).join(', ')) : '') + '</div>' : '') +
@@ -770,30 +823,55 @@ function ticket(p) {
     (p.receber === 'entrega' && p.endereco ? '<div class="sub">Entregar: ' + esc(p.endereco) + '</div>' : '') +
     '<div class="chips" style="gap:6px"><span class="chip n">' + ({ entrega: 'Entrega', retirada: 'Retira', local: 'Come aqui' }[p.receber]) + '</span>' + etiquetaPag(p) + '<span class="chip n">' + CANAIS[p.canal] + '</span></div>' +
     (p.confirmar ? '<div class="row-actions" style="justify-content:flex-start"><button class="btn sm gold" data-act="confirmarConta" data-id="' + p.id + '">Confirmar na conta</button><button class="btn sm" data-act="cobrarEntrega" data-id="' + p.id + '">Cobrar na entrega</button></div>' : '') +
-    (prox ? '<button class="' + prox[1] + '" data-act="avancar" data-id="' + p.id + '"' + (S.ocupado ? ' disabled' : '') + '>' + prox[0] + '</button>' : '') +
-    (cobrar && (p.status === 'pronto' || p.status === 'saiu') ? '<button class="btn sm" data-act="recebiPedido" data-id="' + p.id + '"' + (S.ocupado ? ' disabled' : '') + '>Recebi ' + R(p.valor - p.pagoValor) + ' (' + FORMAS[p.pagamento] + ')</button>' : '') +
+    (prox ? '<button class="' + prox[1] + '" data-act="avancar" data-id="' + p.id + '"' + (S.ocupado ? ' disabled' : '') + '>' + prox[0] + '</button>' : '') + blocoEntrega +
+    (cobrar && (p.status === 'pronto' || p.status === 'saiu' || p.status === 'entregue') ? '<button class="btn sm" data-act="recebiPedido" data-id="' + p.id + '"' + (S.ocupado ? ' disabled' : '') + '>Recebi ' + R(p.valor - p.pagoValor) + ' (' + FORMAS[p.pagamento] + ')</button>' : '') +
     (p.status === 'novo' && p.pagoValor === 0 ? '<button class="link" style="align-self:flex-start;font-size:13px" data-act="cancelarPedido" data-id="' + p.id + '">Cancelar pedido</button>' : '') +
     '</article>';
 }
 VIEWS.cozinha = function () {
   const hj = pedidosHoje().sort((a, b) => a.hora - b.hora);
   const futuros = S.pedidos.filter((p) => p.data > S.hoje).sort((a, b) => (a.data + a.criado).localeCompare(b.data + b.criado));
-  const cols = [['novo', 'Novos'], ['montando', 'Montando'], ['pronto', 'Pronto para sair'], ['saiu', 'Saíram']];
+  const cols = [['novo', 'Novos · fazer a marmita'], ['pronto', 'Pronto para retirar'], ['saiu', 'Com o entregador'], ['entregue', 'Entregues']];
   const cont = {};
   hj.filter((p) => p.status === 'novo' || p.status === 'montando').forEach((p) => (p.itens.misturas || []).forEach((m) => { cont[m] = (cont[m] || 0) + (p.itens.qtd || 1); }));
-  const semPagar = hj.filter((p) => p.status === 'saiu' && !aPrazo(p) && !p.confirmar && p.pagoValor < p.valor);
-  return topo('Cozinha', 'Pedidos de hoje. Os do site chegam sozinhos; os de telefone e balcão entram quando o gerente anota. Atualiza a cada 30 segundos.') +
-  '<section class="card"><h2 style="margin-bottom:12px">Quanto montar agora <span class="sub" style="font-weight:400">(novos + montando)</span></h2>' +
+  const semPagar = hj.filter((p) => (p.status === 'saiu' || p.status === 'entregue') && !aPrazo(p) && !p.confirmar && p.pagoValor < p.valor);
+  return topo('Cozinha', 'Pedidos de hoje. Os do site chegam sozinhos; os de telefone, WhatsApp e balcão entram quando o gerente anota. Quando a marmita fica pronta, toque em “Marmita pronta”: o pedido de entrega vai direto para o app do entregador. Atualiza a cada 30 segundos.') + alertaNaoPagos() +
+  '<section class="card"><h2 style="margin-bottom:12px">Quanto montar agora <span class="sub" style="font-weight:400">(pedidos novos)</span></h2>' +
     (Object.keys(cont).length ? '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">' + Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([m, n]) => '<div style="background:var(--paper);border-radius:12px;padding:10px 14px;font-weight:600">' + esc(m) + ' · <b class="num" style="font-size:20px">' + n + '</b></div>').join('') + '</div>' : '<p class="sub" style="margin:0">Nada para montar agora.</p>') +
   '</section>' +
-  (semPagar.length ? '<div class="alert warn"><span><b>' + semPagar.length + ' pedido(s) saíram sem pagamento registrado.</b> Quando o dinheiro chegar, toque em “Recebi” no pedido, na coluna Saíram.</span></div>' : '') +
+  (semPagar.length ? '<div class="alert warn"><span><b>' + semPagar.length + ' pedido(s) saíram sem pagamento registrado.</b> Quando o dinheiro chegar, toque em “Recebi” no pedido, nas colunas Com o entregador ou Entregues.</span></div>' : '') +
   '<div class="kanban">' + cols.map(([st, nome]) => {
-    let ps = hj.filter((p) => p.status === st);
+    let ps = hj.filter((p) => p.status === st || (st === 'novo' && p.status === 'montando'));
     const n = ps.length;
-    if (st === 'saiu') ps = ps.filter((p) => !aPrazo(p) && !p.confirmar && p.pagoValor < p.valor).concat(ps.filter((p) => aPrazo(p) || p.confirmar || p.pagoValor >= p.valor).slice(-6)).reverse();
+    if (st === 'entregue') ps = ps.filter((p) => !aPrazo(p) && !p.confirmar && p.pagoValor < p.valor).concat(ps.filter((p) => aPrazo(p) || p.confirmar || p.pagoValor >= p.valor).slice(-6)).reverse();
     return '<section class="kcol"><h2>' + nome + ' <span class="kcount num">' + n + '</span></h2>' + (ps.length ? ps.map(ticket).join('') : '<p class="sub">Nenhum.</p>') + '</section>';
   }).join('') + '</div>' +
   (futuros.length ? '<section class="card"><h2 style="margin-bottom:10px">Encomendas para os próximos dias (' + futuros.length + ')</h2>' + futuros.map((p) => '<div class="list-row"><div class="grow"><b>' + DIAS[dow(p.data)] + ', ' + dm(p.data) + ' · #' + p.num + ' · ' + esc(nomePedido(p)) + '</b><div class="sub">' + esc(descricaoItens(p)) + '</div></div>' + etiquetaPag(p) + '</div>').join('') + '</section>' : '');
+};
+
+/* ---------- Entregadores ---------- */
+VIEWS.entregadores = function () {
+  const u = S.ui.en || (S.ui.en = { nome: '', tel: '', erro: '' });
+  const linkApp = location.origin + '/entregador/';
+  const hj = pedidosHoje();
+  const cod = S.ui.codigo;
+  return topo('Entregadores', 'Cada entregador usa o app no celular dele, com o WhatsApp e um código de 6 números. O pedido aparece lá quando você toca em “Enviar ao entregador”, na Cozinha.') +
+    (cod ? '<div class="alert ok" role="status" style="flex-direction:column;align-items:flex-start;gap:8px"><span><b>Código de ' + esc(cod.nome) + ': <span class="num" style="font-size:22px;letter-spacing:3px">' + cod.codigo + '</span></b></span>' +
+      '<span>Passe este código só para ele. Depois que você sair desta tela, ninguém consegue ver o código de novo (dá para gerar outro).</span>' +
+      '<span>App: <b>' + esc(linkApp) + '</b> · no celular, abra o link e toque em “Instalar” ou “Adicionar à tela inicial”.</span>' +
+      '<div class="row-actions" style="justify-content:flex-start"><a class="btn sm gold" target="_blank" rel="noopener" href="' + linkWa(cod.tel, 'Oi, ' + primeiro(cod.nome) + '! Este é o app de entregas do Restaurante Pinheiro: ' + linkApp + '\nEntre com o seu WhatsApp e o código ' + cod.codigo + '.') + '">Enviar pelo WhatsApp</a><button class="btn sm" data-act="fecharCodigo">Já passei o código</button></div></div>' : '') +
+    '<section class="card"><h2 style="margin-bottom:10px">Equipe</h2>' +
+    (S.entregadores.length ? S.entregadores.map((x) => {
+      const meus = hj.filter((p) => S.entregas[p.id] && S.entregas[p.id].entregadorId === x.id);
+      const rua = meus.filter((p) => p.status === 'saiu').length, ok = meus.filter((p) => p.status === 'entregue').length;
+      return '<div class="list-row"><div class="grow"><b>' + esc(x.nome) + '</b>' + (x.ativo ? '' : ' <span class="chip n">desativado</span>') + '<div class="sub">' + esc(formataTel(x.tel)) + ' · hoje: ' + ok + ' entregue(s)' + (rua ? ', ' + rua + ' na rua' : '') + '</div></div>' +
+        '<button class="btn sm" data-act="codigoEnt" data-id="' + x.id + '">Gerar código novo</button><button class="btn sm" data-act="ativoEnt" data-id="' + x.id + '">' + (x.ativo ? 'Desativar' : 'Ativar') + '</button></div>';
+    }).join('') : '<p class="sub">Nenhum entregador cadastrado ainda.</p>') + '</section>' +
+    '<form class="card" data-form="entregador" style="display:flex;flex-direction:column;gap:12px"><h2>Novo entregador</h2>' +
+    '<div class="field"><label for="en-nome">Nome</label><input id="en-nome" class="inp" data-inp="en" data-k="nome" value="' + esc(u.nome) + '"></div>' +
+    '<div class="field"><label for="en-tel">WhatsApp (é o login dele no app)</label><input id="en-tel" class="inp" inputmode="tel" data-inp="en" data-k="tel" value="' + esc(u.tel) + '" placeholder="(81) 99999-9999"></div>' +
+    (u.erro ? '<div class="alert bad" role="alert"><span>' + esc(u.erro) + '</span></div>' : '') +
+    '<button class="btn gold" type="submit"' + (S.ocupado ? ' disabled' : '') + '>Cadastrar e gerar código</button></form>';
 };
 
 /* ---------- Anotar pedido ---------- */
@@ -901,7 +979,7 @@ function modalHTML() {
 }
 
 /* ================= AÇÕES ================= */
-const VIEW_OK = ['painel', 'receber', 'clientes', 'cliente', 'empresa', 'lembretes', 'cardapio', 'cozinha', 'anotar'];
+const VIEW_OK = ['painel', 'receber', 'clientes', 'cliente', 'empresa', 'lembretes', 'cardapio', 'cozinha', 'anotar', 'entregadores'];
 function viewAtual() { const h = location.hash.slice(1); return VIEW_OK.includes(h) ? h : 'painel'; }
 function ir(v) { if (location.hash.slice(1) === v) render(true); else location.hash = v; }
 function abrirConta(key) {
@@ -940,7 +1018,13 @@ const ACT = {
   pgForma: (d) => { S.ui.pg.forma = d.forma; render(); },
   confirmarConta: (d) => acao(() => api('PATCH', '/gestao/pedidos/' + d.id, { confirmar: false }), 'Confirmado na conta.'),
   cobrarEntrega: (d) => acao(() => api('PATCH', '/gestao/pedidos/' + d.id, { pagamento: 'dinheiro', confirmar: false }), 'Vai ser cobrado na entrega.'),
-  avancar: (d) => { const p = S.pedidos.find((x) => x.id === d.id); const prox = { novo: 'montando', montando: 'pronto', pronto: 'saiu' }[p.status]; acao(() => api('PATCH', '/gestao/pedidos/' + p.id, { status: prox })); },
+  avancar: (d) => { const p = S.pedidos.find((x) => x.id === d.id); const prox = { novo: 'pronto', montando: 'pronto', pronto: 'entregue' }[p.status]; acao(() => api('PATCH', '/gestao/pedidos/' + p.id, { status: prox }), { pronto: 'Pedido #' + p.num + ' pronto para o cliente retirar.', entregue: 'Pedido #' + p.num + ' entregue.' }[prox]); },
+  lembretePedido: (d) => { const p = S.pedidos.find((x) => x.id === d.id); acao(() => api('POST', '/gestao/lembretes', { conta: 'pedido:' + p.id, tom: 'amigavel' }), 'Lembrete para ' + primeiro(nomePedido(p)) + ' registrado.'); },
+  enviarEntregador: (d) => { const p = S.pedidos.find((x) => x.id === d.id); const sel = $('#ent-' + d.id); const e = S.entregadores.find((x) => x.id === sel.value); acao(() => api('PATCH', '/gestao/pedidos/' + p.id, { entregador_id: +sel.value }), 'Marmita #' + p.num + ' pronta e enviada para ' + primeiro(e.nome) + '. Já aparece no app dele.'); },
+  entregueManual: (d) => { const p = S.pedidos.find((x) => x.id === d.id); acao(() => api('PATCH', '/gestao/pedidos/' + p.id, { status: 'entregue' }), 'Pedido #' + p.num + ' marcado como entregue.'); },
+  codigoEnt: (d) => { const e = S.entregadores.find((x) => x.id === d.id); let r; acao(async () => { r = await api('PATCH', '/gestao/entregadores/' + e.id, { novoCodigo: true }); }, 'Código novo gerado. O código antigo parou de funcionar.').then((ok) => { if (ok) { S.ui.codigo = { nome: e.nome, tel: e.tel, codigo: r.codigo }; render(true); } }); },
+  ativoEnt: (d) => { const e = S.entregadores.find((x) => x.id === d.id); acao(() => api('PATCH', '/gestao/entregadores/' + e.id, { ativo: !e.ativo }), e.ativo ? e.nome + ' desativado. Não entra mais no app.' : e.nome + ' ativado.'); },
+  fecharCodigo: () => { S.ui.codigo = null; render(); },
   recebiPedido: (d) => { const p = S.pedidos.find((x) => x.id === d.id); acao(() => api('POST', '/gestao/pagamentos', { conta: 'pedido:' + p.id, valor: centavos(p.valor - p.pagoValor), forma: p.pagamento }), 'Recebido ' + R(p.valor - p.pagoValor) + ' do pedido #' + p.num + '.'); },
   cancelarPedido: (d) => { S.ui.modal = { tipo: 'cancelar', id: d.id }; render(); },
   cancelarOk: () => { const id = S.ui.modal.id; S.ui.modal = null; acao(() => api('PATCH', '/gestao/pedidos/' + id, { cancelado: true }), 'Pedido cancelado.'); },
@@ -983,6 +1067,7 @@ const INP = {
   ne: (el) => { mascarar(el, el.dataset.k); S.ui.ne[el.dataset.k] = el.value; },
   ed: (el) => { mascarar(el, el.dataset.k); S.ui.edit[el.dataset.k] = el.value; },
   envN: (el) => { S.ui.envN = el.value; },
+  en: (el) => { mascarar(el, el.dataset.k); S.ui.en[el.dataset.k] = el.value; },
   aBusca: (el) => { S.form.busca = el.value; render(); },
   aNome: (el) => { S.form.nome = el.value; },
   aObs: (el) => { S.form.obs = el.value; },
@@ -1050,6 +1135,15 @@ const SUBMIT = {
     acao(async () => { try { num = (await api('POST', '/gestao/pedidos', corpo)).num; } catch (e) { f.erro = e.message; throw e; } }, () => 'Pedido #' + num + ' salvo e enviado para a cozinha.')
       .then((ok) => { if (ok) { S.form = novoForm(); render(); } });
   },
+  entregador: () => {
+    const u = S.ui.en; const tel = soDig(u.tel); u.erro = '';
+    if (!u.nome.trim()) u.erro = 'Digite o nome do entregador.';
+    else if (tel.length < 10 || tel.length > 11) u.erro = 'WhatsApp incompleto. Use DDD e número, como (81) 99999-9999.';
+    if (u.erro) return render();
+    const nome = u.nome.trim(); let r;
+    acao(async () => { try { r = await api('POST', '/gestao/entregadores', { nome, telefone: tel }); } catch (e) { u.erro = e.message; throw e; } }, nome + ' cadastrado.')
+      .then((ok) => { if (ok) { S.ui.codigo = { nome, tel, codigo: r.codigo }; S.ui.en = null; render(true); } });
+  },
   login: async () => {
     const u = $('#lg-usuario').value.trim(), s = $('#lg-senha').value;
     if (!u || !s) { S.ui.erroLogin = 'Digite usuário e senha.'; return render(); }
@@ -1100,8 +1194,8 @@ function render(forceTop) {
   const novos = pedidosHoje().filter((p) => p.status === 'novo').length;
   const nav = (id, nome, ic, badge) => '<a class="nav-a" href="#' + id + '"' + (v === id || (id === 'clientes' && v === 'cliente') ? ' aria-current="page"' : '') + '>' + ico(ic) + '<span>' + nome + '</span>' + (badge ? '<span class="badge num">' + badge + '</span>' : '') + '</a>';
   $('#side').innerHTML = '<div class="brand">Pinheiro</div><div class="brand-sub">Gestão do restaurante</div>' +
-    nav('painel', 'Painel', 'painel') + nav('receber', 'A receber', 'receber', nAtras) + nav('clientes', 'Clientes', 'cliente') + nav('empresa', 'Empresas', 'empresa') + nav('lembretes', 'Lembretes', 'lembretes') +
-    '<div class="nav-sep">Almoço do dia</div>' + nav('cardapio', 'Cardápio do dia', 'cardapio') + nav('anotar', 'Anotar pedido', 'anotar') + nav('cozinha', 'Cozinha', 'cozinha', novos) +
+    nav('painel', 'Painel', 'painel', naoPagos().length) + nav('receber', 'A receber', 'receber', nAtras) + nav('clientes', 'Clientes', 'cliente') + nav('empresa', 'Empresas', 'empresa') + nav('lembretes', 'Lembretes', 'lembretes') +
+    '<div class="nav-sep">Almoço do dia</div>' + nav('cardapio', 'Cardápio do dia', 'cardapio') + nav('anotar', 'Anotar pedido', 'anotar') + nav('cozinha', 'Cozinha', 'cozinha', novos) + nav('entregadores', 'Entregadores', 'moto') +
     '<div class="nav-sep">Site</div><a class="nav-a" href="/#editar-site">' + ico('cardapio') + '<span>Editar o site</span></a><a class="nav-a" href="/" target="_blank" rel="noopener">' + ico('painel') + '<span>Ver o site</span></a>' +
     '<div class="side-foot"><span>' + (S.ocupado ? 'Salvando…' : 'Conectado') + '</span><button type="button" data-act="sair">Sair</button></div>';
   $('#view').innerHTML = VIEWS[v]();
@@ -1124,7 +1218,7 @@ document.addEventListener('change', (ev) => { const el = ev.target; if (el.datas
 document.addEventListener('input', (ev) => { const el = ev.target; if (el.dataset && el.dataset.inp && INP[el.dataset.inp]) INP[el.dataset.inp](el); });
 document.addEventListener('submit', (ev) => { const f = ev.target.closest('[data-form]'); if (!f) return; ev.preventDefault(); SUBMIT[f.dataset.form](); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && S.ui.modal) { S.ui.modal = null; S.ui.pg = null; render(); } });
-window.addEventListener('hashchange', () => { S.ui.modal = null; render(true); });
+window.addEventListener('hashchange', () => { S.ui.modal = null; S.ui.codigo = null; render(true); });
 
 // Atualiza sozinho a cada 30 segundos, se ninguém estiver digitando ou com janela aberta
 setInterval(async () => {
@@ -1132,13 +1226,374 @@ setInterval(async () => {
   const ae = document.activeElement;
   if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
   try { await recarregar(); render(); } catch (e) { /* tenta de novo na próxima */ }
-}, 30000);
+}, MODO_SIMULACAO ? 5000 : 30000);
 
 (async function iniciar() {
   render(true);
   if (!credencial) return;
   try { await carregarConfig(); await recarregar(); } catch (e) { if (credencial) { S.ui.erroLogin = e.message; credencial = ''; } }
   render(true);
+})();
+</script>
+
+<!-- ===================== TOUR DA GESTÃO (a Pinheira explica cada tela) =====================
+     Botão "Como usar a Gestão": a Pinheira abre cada item do menu lateral, destaca a tela
+     e explica para que serve. Para pôr voz, salve audio/gestao-1.mp3 … gestao-13.mp3
+     (uma fala de GT_PASSOS em cada arquivo, na ordem). Sem o arquivo, ela fala só com o texto. -->
+<style>
+.gt-abrir{position:fixed;right:18px;bottom:18px;z-index:300;display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:10px 20px;border:0;border-radius:999px;background:#FFC400;color:#111;font-weight:700;font-size:15px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:gt-brilho 1.8s ease-in-out infinite}
+.gt-abrir:hover{background:#ffd23f}
+@keyframes gt-brilho{0%,100%{box-shadow:0 0 0 0 rgba(255,196,0,.8),0 6px 20px rgba(0,0,0,.25)}70%{box-shadow:0 0 0 14px rgba(255,196,0,0),0 6px 20px rgba(0,0,0,.25)}}
+.gt-foco{position:fixed;z-index:290;pointer-events:none;border:3px solid #F5B800;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.5),0 0 24px rgba(245,184,0,.7);animation:gt-pulsa 1.4s ease-in-out infinite;display:none}
+@keyframes gt-pulsa{0%,100%{border-color:#F5B800}50%{border-color:#fff3c4}}
+.gt-card{position:fixed;right:18px;bottom:18px;z-index:310;width:min(400px,calc(100vw - 24px));background:#111;color:#fff;border:3px solid #F5B800;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.45);display:none;grid-template-columns:96px 1fr;gap:4px 12px;padding:12px 14px 12px 6px;align-items:center}
+.gt-card.ativo{display:grid}
+.gt-card.em-cima{bottom:auto;top:18px}
+.gt-boneca{grid-row:1/3;width:96px;height:125px}
+.gt-boneca .chef{width:100%;height:100%;display:block}
+.gt-texto{background:#fff;color:#111;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.4;font-weight:500;min-height:64px}
+.gt-ctrl{display:flex;align-items:center;gap:6px}
+.gt-ctrl button{min-width:40px;min-height:40px;border-radius:10px;border:2px solid #F5B800;background:#1c1a17;color:#F5B800;font-weight:700;font-size:16px;cursor:pointer}
+.gt-ctrl button:hover{background:#2c2925}
+.gt-ctrl .gt-parar{background:#F5B800;color:#111}
+.gt-cont{margin-left:auto;font-size:13px;color:#ddd;font-variant-numeric:tabular-nums}
+.gt-card .chef .figura{animation:gt-pulo 1.2s ease-in-out infinite}
+.gt-card .chef .cabeca{transform-origin:100px 142px;animation:gt-balanco 3s ease-in-out infinite}
+.gt-card .chef .perna{animation:gt-andar 1.2s ease-in-out infinite alternate}
+.gt-card .chef .perna-e{transform-origin:88px 216px}
+.gt-card .chef .perna-d{transform-origin:112px 216px;animation-delay:-.6s}
+.gt-card .chef .braco-d{transform-origin:136px 158px;animation:gt-quadril 2.4s ease-in-out infinite}
+.gt-card .chef .braco-cloche{transform-origin:66px 158px;animation:gt-oferecer 2.4s ease-in-out infinite}
+.gt-card .chef .cloche{transform-origin:40px 190px;animation:gt-bater 1.6s ease-in-out infinite}
+.gt-card .chef .olho{transform-box:fill-box;transform-origin:center;animation:gt-piscar 4s infinite}
+.gt-card .chef .boca-aberta{display:none;transform-box:fill-box;transform-origin:center}
+.gt-card .chef.falando .boca-fechada{display:none}
+.gt-card .chef.falando .boca-aberta{display:block;animation:gt-boca .22s ease-in-out infinite alternate}
+.gt-card .chef.falando .cabeca{animation-duration:.9s}
+.gt-card .chef.falando .braco-cloche{animation-duration:1s}
+.gt-card .chef.falando .perna{animation-duration:.5s}
+@keyframes gt-pulo{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes gt-balanco{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes gt-andar{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+@keyframes gt-quadril{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes gt-oferecer{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes gt-bater{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes gt-piscar{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.1)}}
+@keyframes gt-boca{from{transform:scaleY(.4)}to{transform:scaleY(1.2)}}
+.gt-mao{position:fixed;z-index:320;left:50%;top:60%;display:none;pointer-events:none;transition:left .8s ease-in-out,top .8s ease-in-out;filter:drop-shadow(0 4px 6px rgba(0,0,0,.4))}
+.gt-mao svg{display:block;transform-origin:24px 8px}
+.gt-mao .gt-onda{position:absolute;left:8px;top:-8px;width:32px;height:32px;border-radius:50%;border:3px solid #F5B800;opacity:0}
+.gt-mao.toca svg{animation:gt-aperta .45s ease-in-out}
+.gt-mao.toca .gt-onda{animation:gt-onda .6s ease-out}
+@keyframes gt-aperta{0%,100%{transform:scale(1)}45%{transform:scale(.82) translateY(3px)}}
+@keyframes gt-onda{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.8)}}
+.gt-ver{float:right;min-height:36px;padding:4px 14px;border-radius:999px;border:2px solid #1C1A17;background:#FFF1CC;color:#1C1A17;font-weight:600;font-size:13px;cursor:pointer}
+.gt-ver:hover{background:#F5B800}
+.gt-exemplo{position:fixed;z-index:295;display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:14px;background:#E3F0EC;color:#1E5E4C;border:2px solid #1E5E4C;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.gt-exemplo b{color:#1C1A17}
+.gt-ex-tag{align-self:flex-start;background:#F5B800;color:#111;font-weight:700;font-size:12px;padding:2px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+.gt-ex-cod{font-size:24px;letter-spacing:3px;font-variant-numeric:tabular-nums}
+.gt-ex-btns{display:flex;gap:8px;flex-wrap:wrap}
+.gt-ex-wa,.gt-ex-ja{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:10px;font-weight:600;font-size:13px;border:1px solid #1C1A17;background:#fff;color:#1C1A17}
+.gt-ex-wa{background:#F5B800}
+@media (max-width:600px){.gt-card{right:12px;left:12px;bottom:12px;width:auto;grid-template-columns:72px 1fr}.gt-boneca{width:72px;height:94px}.gt-texto{font-size:13px}.gt-abrir{right:12px;bottom:12px}}
+@media (prefers-reduced-motion:reduce){.gt-card .chef *{animation:none!important}.gt-foco{animation:none}}
+</style>
+<button type="button" class="gt-abrir" id="gt-abrir" hidden>▶ Como usar a Gestão</button>
+<div class="gt-foco" id="gt-foco" aria-hidden="true"></div>
+<div class="gt-mao" id="gt-mao" aria-hidden="true"><svg viewBox="0 0 64 64" width="46" height="46"><path d="M24 6c3 0 5 2 5 5v19l2-1c2-1 5 0 6 2l1 1c2-1 5 0 6 2l1 1c2-1 6 0 6 3v12c0 7-5 13-13 13h-6c-5 0-8-2-11-6l-9-12c-2-2-1-5 1-6 2-2 5-1 7 1l4 4V11c0-3 2-5 5-5z" fill="#fff" stroke="#111" stroke-width="3" stroke-linejoin="round"/></svg><span class="gt-onda"></span></div>
+<section class="gt-card" id="gt-card" role="region" aria-label="Tour da Gestão com a Pinheira">
+  <div class="gt-boneca">
+      <svg class="chef" id="gt-chef" viewBox="0 0 200 260" aria-hidden="true">
+        <circle cx="100" cy="130" r="96" fill="#F5B800" opacity=".12"/>
+        <g class="figura" stroke-linejoin="round" stroke-linecap="round">
+          <!-- Pernas: calça branca e sapato preto -->
+          <g class="perna perna-e">
+            <rect x="80" y="214" width="17" height="32" rx="4" fill="#f4f4f4" stroke="#2b2b2b" stroke-width="2.5"/>
+            <ellipse cx="86" cy="249" rx="12" ry="5.5" fill="#1a1a1a"/>
+          </g>
+          <g class="perna perna-d">
+            <rect x="103" y="214" width="17" height="32" rx="4" fill="#f4f4f4" stroke="#2b2b2b" stroke-width="2.5"/>
+            <ellipse cx="114" cy="249" rx="12" ry="5.5" fill="#1a1a1a"/>
+          </g>
+
+          <!-- Braço na cintura (atrás do jaleco) -->
+          <g class="braco-d">
+            <path d="M136 158 L160 184 L141 206" fill="none" stroke="#2b2b2b" stroke-width="17"/>
+            <path d="M136 158 L160 184 L141 206" fill="none" stroke="#fff" stroke-width="11"/>
+            <circle cx="140" cy="206" r="6.5" fill="#f6d0b1" stroke="#2b2b2b" stroke-width="2.5"/>
+          </g>
+
+          <!-- Jaleco branco, botões em duas fileiras -->
+          <path d="M62 150 Q100 138 138 150 L146 222 Q100 230 54 222 Z" fill="#fff" stroke="#2b2b2b" stroke-width="3"/>
+          <path d="M84 146 L100 164 L116 146" fill="none" stroke="#2b2b2b" stroke-width="2.5"/>
+          <path d="M100 164 L100 224" fill="none" stroke="#d9d9d9" stroke-width="2"/>
+          <circle cx="91" cy="176" r="2.6" fill="#2b2b2b"/>
+          <circle cx="91" cy="192" r="2.6" fill="#2b2b2b"/>
+          <circle cx="91" cy="208" r="2.6" fill="#2b2b2b"/>
+          <circle cx="109" cy="176" r="2.6" fill="#2b2b2b"/>
+          <circle cx="109" cy="192" r="2.6" fill="#2b2b2b"/>
+          <circle cx="109" cy="208" r="2.6" fill="#2b2b2b"/>
+
+          <!-- Braço estendido segurando a cloche verde -->
+          <g class="braco-cloche">
+            <path d="M66 158 Q46 178 42 194" fill="none" stroke="#2b2b2b" stroke-width="17"/>
+            <path d="M66 158 Q46 178 42 194" fill="none" stroke="#fff" stroke-width="11"/>
+            <g class="cloche">
+              <path d="M18 190 Q40 150 62 190 Z" fill="#2fa597" stroke="#1d6b62" stroke-width="2.5"/>
+              <path d="M28 182 Q34 170 42 166" fill="none" stroke="#bff0e9" stroke-width="2.5" opacity=".8"/>
+              <circle cx="40" cy="167" r="4" fill="#1d6b62"/>
+              <rect x="10" y="188" width="60" height="7" rx="3.5" fill="#2fa597" stroke="#1d6b62" stroke-width="2.5"/>
+              <circle cx="42" cy="199" r="6.5" fill="#f6d0b1" stroke="#2b2b2b" stroke-width="2.5"/>
+            </g>
+          </g>
+
+          <!-- Cabeça -->
+          <g class="cabeca">
+            <!-- Cabelo de trás (castanho) -->
+            <path d="M60 100 Q58 66 100 64 Q142 66 140 100 L142 128 Q134 120 132 108 L68 108 Q66 120 58 128 Z" fill="#7a4a24" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Orelhas -->
+            <ellipse cx="64" cy="110" rx="6" ry="8" fill="#f6d0b1" stroke="#2b2b2b" stroke-width="2.5"/>
+            <ellipse cx="136" cy="110" rx="6" ry="8" fill="#f6d0b1" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Rosto -->
+            <ellipse cx="100" cy="106" rx="35" ry="37" fill="#f6d0b1" stroke="#2b2b2b" stroke-width="3"/>
+            <!-- Franja -->
+            <path d="M66 96 Q72 74 102 74 Q130 74 135 94 Q122 86 112 90 Q104 80 92 90 Q80 84 66 96 Z" fill="#7a4a24" stroke="#2b2b2b" stroke-width="2.5"/>
+            <!-- Olhinhos sorridentes (piscam) -->
+            <path class="olho" d="M80 108 Q86 101 92 108" fill="none" stroke="#2b2b2b" stroke-width="3"/>
+            <path class="olho" d="M108 108 Q114 101 120 108" fill="none" stroke="#2b2b2b" stroke-width="3"/>
+            <path d="M79 104 l-3 -2 M121 104 l3 -2" fill="none" stroke="#2b2b2b" stroke-width="2"/>
+            <!-- Bochechas rosadas -->
+            <ellipse cx="78" cy="120" rx="7.5" ry="5" fill="#f19a9a" opacity=".85"/>
+            <ellipse cx="122" cy="120" rx="7.5" ry="5" fill="#f19a9a" opacity=".85"/>
+            <!-- Nariz -->
+            <path d="M100 111 q-2 5 1.5 6" fill="none" stroke="#c08a6a" stroke-width="2"/>
+            <!-- Boca -->
+            <path class="boca-fechada" d="M90 124 Q100 134 110 124" fill="none" stroke="#8a2f22" stroke-width="3"/>
+            <g class="boca-aberta">
+              <path d="M89 123 Q100 140 111 123 Z" fill="#8a2f22" stroke="#2b2b2b" stroke-width="1.5"/>
+              <ellipse cx="100" cy="131" rx="5" ry="2.5" fill="#e86b74"/>
+            </g>
+            <!-- Chapéu de chef alto e fofo, levemente inclinado -->
+            <g transform="rotate(-6 100 70)">
+              <path d="M60 66 C40 62 38 34 56 28 C54 8 80 0 94 12 C104 -2 132 2 136 20 C156 16 168 40 152 54 C160 64 150 74 140 70 Z" fill="#fff" stroke="#2b2b2b" stroke-width="3"/>
+              <path d="M80 60 Q78 40 86 26 M104 60 Q104 38 110 22 M124 62 Q128 46 138 36" fill="none" stroke="#cfcfcf" stroke-width="2"/>
+              <rect x="62" y="62" width="78" height="14" rx="4" fill="#fff" stroke="#2b2b2b" stroke-width="3"/>
+            </g>
+          </g>
+        </g>
+      </svg>
+  </div>
+  <p class="gt-texto" id="gt-texto" aria-live="polite"></p>
+  <div class="gt-ctrl">
+    <button type="button" id="gt-ant" aria-label="Voltar uma tela">‹</button>
+    <button type="button" id="gt-prox" aria-label="Pular para a próxima tela">›</button>
+    <button type="button" class="gt-parar" id="gt-parar" aria-label="Parar o tour">■</button>
+    <span class="gt-cont" id="gt-cont">1 / 13</span>
+  </div>
+</section>
+<script>
+(function () {
+  'use strict';
+  // Cada passo: tela que abre (hash), o que destacar primeiro (o item do menu) e depois, e a fala.
+  const GT_PASSOS = [
+    { tela: 'painel', alvos: ['#side'], fala: 'Oi! Eu sou a Pinheira, e vou te mostrar a Gestão do restaurante. Aqui na lateral fica o menu. Cada item abre uma tela, e vamos passar por todas.' },
+    { tela: 'painel', alvos: ['#side a[href="#painel"]', '#view'], fala: 'No Painel você vê o resumo do dia: o que foi vendido, o que já entrou no caixa e o que ainda falta receber.' },
+    { tela: 'receber', alvos: ['#side a[href="#receber"]', '#view'], fala: 'Em A receber ficam os fiados: quem levou o almoço e ainda não pagou, do mais atrasado ao mais recente. Quando a pessoa pagar, é só registrar aqui.' },
+    { tela: 'clientes', alvos: ['#side a[href="#clientes"]', '#view'], fala: 'Em Clientes ficam todos os seus clientes. Cada um é reconhecido pelo WhatsApp ou pelo CPF, e quem pede pelo site entra aqui sozinho.' },
+    { tela: 'empresa', alvos: ['#side a[href="#empresa"]', '#view'], fala: 'Em Empresas você cadastra as empresas que pagam o almoço dos funcionários. Cada funcionário fica ligado à empresa pelo CPF.' },
+    { tela: 'lembretes', alvos: ['#side a[href="#lembretes"]', '#view'], fala: 'Em Lembretes, a mensagem de cobrança sai pronta, com o valor e os almoços. O WhatsApp abre, e você só confere e toca em Enviar.' },
+    { tela: 'cardapio', alvos: ['#side a[href="#cardapio"]', '#view'], fala: 'No Cardápio do dia, toque num item para marcar que ele acabou, e ele some do site na hora. Aqui também sai pronta a mensagem do cardápio para mandar aos clientes.' },
+    { tela: 'anotar', alvos: ['#side a[href="#anotar"]', '#view'], fala: 'Em Anotar pedido você registra os pedidos que chegam por telefone, pelo WhatsApp ou no balcão.' },
+    { tela: 'cozinha', alvos: ['#side a[href="#cozinha"]', '#view'], fala: 'Na Cozinha aparecem os pedidos de hoje. Os do site chegam sozinhos. Quando a marmita ficar pronta, toque em Marmita pronta, e o pedido de entrega vai direto para o entregador.' },
+    { tela: 'entregadores', alvos: ['#side a[href="#entregadores"]', '#view'], fala: 'Em Entregadores você cadastra a sua equipe. Cada entregador usa o app no celular dele, com o WhatsApp e um código de seis números.' },
+    { tela: 'painel', alvos: ['#view .troca-modo'], fala: 'Aqui em cima você troca entre o Modo gestão e Editar o site, onde muda o cardápio, os preços e o horário que aparecem no site.' },
+    { tela: 'painel', alvos: ['#side a[href="/"]'], fala: 'E em Ver o site você abre o site do restaurante do jeito que o cliente vê.' },
+    { tela: 'painel', alvos: ['#side .side-foot'], fala: 'Quando terminar, toque em Sair. Pronto! Agora você já sabe usar a Gestão. Se tiver dúvida, toque de novo em Como usar a Gestão.' }
+  ];
+
+  /* ---------- Demonstração com a mãozinha: cadastrar um entregador ----------
+     A mão vai até cada campo, digita um exemplo e "toca" no botão, mas NADA é cadastrado:
+     o código mostrado é só um exemplo. No fim, os campos voltam a ficar vazios.
+     Voz: audio/entregador-1.mp3 … entregador-7.mp3 */
+  const GT_DEMO_ENT = [
+    { tela: 'entregadores', alvos: ['form[data-form="entregador"]'], fala: 'Vou te mostrar como cadastrar um entregador. É só preencher dois campos e tocar no botão.',
+      acao: (t) => maoPara('form[data-form="entregador"] h2', t) },
+    { tela: 'entregadores', alvos: ['#en-nome'], fala: 'Primeiro, toque aqui e digite o nome do entregador.',
+      acao: async (t) => { if (await maoPara('#en-nome', t)) { toque(); await digitar('#en-nome', 'João da Silva', t); } } },
+    { tela: 'entregadores', alvos: ['#en-tel'], fala: 'Depois, o WhatsApp dele, com o DDD. Esse número vai ser o login dele no app.',
+      acao: async (t) => { if (await maoPara('#en-tel', t)) { toque(); await digitar('#en-tel', '81988887777', t); } } },
+    { tela: 'entregadores', alvos: ['form[data-form="entregador"] button[type="submit"]'], fala: 'Agora é só tocar em Cadastrar e gerar código.',
+      acao: async (t) => { if (await maoPara('form[data-form="entregador"] button[type="submit"]', t)) { await esperar(500, t); toque(); } } },
+    { tela: 'entregadores', alvos: ['#gt-exemplo'], fala: 'Pronto! Aparece um código de seis números. Passe esse código só para o entregador, porque depois ele não aparece de novo.',
+      acao: async (t) => { exemplo(true); await esperar(200, t); await maoPara('#gt-exemplo .gt-ex-cod', t); } },
+    { tela: 'entregadores', alvos: ['#gt-exemplo .gt-ex-wa'], fala: 'Toque em Enviar pelo WhatsApp, e ele recebe o link do app e o código, já prontinhos.',
+      acao: async (t) => { exemplo(true); if (await maoPara('#gt-exemplo .gt-ex-wa', t)) { await esperar(600, t); toque(); } } },
+    { tela: 'entregadores', alvos: ['#gt-exemplo'], fala: 'No celular, ele abre o link, entra com o WhatsApp e o código, e instala o app. Quando você tocar em Enviar ao entregador, na Cozinha, o pedido aparece para ele na hora.',
+      acao: async (t) => { exemplo(true); esconderMao(); } }
+  ];
+  function limparDemo() {
+    exemplo(false); esconderMao();
+    ['#en-nome', '#en-tel'].forEach((s) => { const el = document.querySelector(s); if (el && el.value) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); } });
+  }
+
+  const $g = (s) => document.querySelector(s);
+  const btn = $g('#gt-abrir'), card = $g('#gt-card'), foco = $g('#gt-foco'), texto = $g('#gt-texto');
+  const chef = $g('#gt-chef'), cont = $g('#gt-cont'), mao = $g('#gt-mao');
+  const TEXTO_INICIAL = 'Toque no ▶ e eu te mostro cada tela da Gestão.';
+  let rodando = false, passo = 0, alvoSel = null, telaAntes = '', audio = null, timers = [], token = 0;
+  let lista = GT_PASSOS, prefixo = 'gestao-', aoEncerrar = null;
+
+  // Mãozinha: vai até o elemento (a ponta do dedo no meio dele) e "toca"
+  async function maoPara(sel, t) {
+    const el = document.querySelector(sel);
+    if (!el) return false;
+    const r0 = el.getBoundingClientRect();
+    if (r0.top < 60 || r0.bottom > innerHeight - 60) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); if (!(await esperar(500, t))) return false; }
+    const r = el.getBoundingClientRect();
+    mao.style.display = 'block';
+    requestAnimationFrame(() => { mao.style.left = (r.left + Math.min(r.width / 2, 160) - 14) + 'px'; mao.style.top = (r.top + r.height / 2 - 6) + 'px'; });
+    return esperar(900, t);
+  }
+  function toque() { mao.classList.remove('toca'); void mao.offsetWidth; mao.classList.add('toca'); }
+  function esconderMao() { mao.style.display = 'none'; mao.classList.remove('toca'); }
+  async function digitar(sel, txt, t) {
+    for (let k = 1; k <= txt.length; k++) {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      el.value = txt.slice(0, k);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      if (!(await esperar(90, t))) return;
+    }
+  }
+  // Cartão de EXEMPLO do código (não cadastra nada)
+  function exemplo(on) {
+    let ex = $g('#gt-exemplo');
+    if (!on) { if (ex) ex.remove(); return; }
+    if (ex) return;
+    const form = $g('form[data-form="entregador"]');
+    const r = form ? form.getBoundingClientRect() : { left: 280, top: 120, width: 600 };
+    ex = document.createElement('div');
+    ex.id = 'gt-exemplo';
+    ex.className = 'gt-exemplo';
+    ex.innerHTML = '<span class="gt-ex-tag">Exemplo – nada foi cadastrado</span>' +
+      '<b>Código de João da Silva: <span class="gt-ex-cod">482 915</span></b>' +
+      '<span>Passe este código só para ele. Depois que você sair desta tela, ninguém consegue ver o código de novo.</span>' +
+      '<span>App: <b>' + location.origin + '/entregador/</b></span>' +
+      '<span class="gt-ex-btns"><span class="gt-ex-wa">Enviar pelo WhatsApp</span><span class="gt-ex-ja">Já passei o código</span></span>';
+    ex.style.left = Math.max(12, r.left) + 'px';
+    ex.style.width = Math.min(r.width, innerWidth - 24) + 'px';
+    ex.style.top = Math.max(12, Math.min(r.top, innerHeight - 260)) + 'px';
+    document.body.appendChild(ex);
+  }
+
+  // O botão só aparece depois do login (quando o menu lateral está visível)
+  setInterval(() => { const side = $g('#side'); btn.hidden = rodando || !side || side.hidden; }, 500);
+
+  // O destaque segue o alvo a cada quadro (a Gestão redesenha a tela sozinha a cada 30 s)
+  function acompanhar() {
+    if (!rodando) return;
+    const el = alvoSel && document.querySelector(alvoSel);
+    if (el) {
+      const r = el.getBoundingClientRect(), m = 6;
+      const top = Math.max(4, r.top - m), left = Math.max(4, r.left - m);
+      const bottom = Math.min(innerHeight - 4, r.bottom + m), right = Math.min(innerWidth - 4, r.right + m);
+      Object.assign(foco.style, { display: 'block', top: top + 'px', left: left + 'px', width: Math.max(0, right - left) + 'px', height: Math.max(0, bottom - top) + 'px' });
+      // O cartão da Pinheira vai para cima se o alvo estiver embaixo à direita
+      const cr = card.getBoundingClientRect();
+      const cobre = r.bottom > innerHeight - cr.height - 30 && r.right > innerWidth - cr.width - 30 && r.top > innerHeight / 2;
+      card.classList.toggle('em-cima', cobre);
+    } else foco.style.display = 'none';
+    requestAnimationFrame(acompanhar);
+  }
+  function mostrar(sel) {
+    alvoSel = sel;
+    const el = document.querySelector(sel);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ behavior: 'smooth', block: r.height > innerHeight * .6 ? 'start' : 'center' });
+  }
+  const esperar = (ms, t) => new Promise((ok) => timers.push(setTimeout(() => ok(t === token), ms)));
+  function boca(on) { chef.classList.toggle('falando', on); }
+
+  // Fala: toca audio/gestao-N.mp3; sem o arquivo, fala só com o texto (tempo pelo tamanho da frase)
+  function falar(i, t) {
+    return new Promise((ok) => {
+      let feito = false;
+      const acabar = () => { if (feito) return; feito = true; boca(false); audio = null; ok(); };
+      const soTexto = () => { boca(true); esperar(Math.max(3000, lista[i].fala.length * 62), t).then(acabar); };
+      const a = new Audio('audio/' + prefixo + (i + 1) + '.mp3');
+      audio = a;
+      a.onplaying = () => boca(true);
+      a.onended = acabar;
+      a.onerror = soTexto;
+      a.play().catch((e) => { if (!e || e.name !== 'AbortError') soTexto(); });
+    });
+  }
+  async function executar(i) {
+    const t = ++token;
+    timers.forEach(clearTimeout); timers = [];
+    if (audio) { audio.onerror = audio.onended = null; audio.pause(); audio = null; }
+    passo = i;
+    const p = lista[i];
+    texto.textContent = p.fala;
+    cont.textContent = (i + 1) + ' / ' + lista.length;
+    $g('#gt-ant').disabled = i === 0;
+    if (location.hash.slice(1) !== p.tela) location.hash = p.tela;
+    await esperar(350, t);
+    if (t !== token) return;
+    if (p.acao) exemplo(p.alvos[0].startsWith('#gt-exemplo')); // cartão de exemplo só nos passos dele
+    mostrar(p.alvos[0]);
+    const fala = falar(i, t);
+    const acao = p.acao ? p.acao(t) : null;
+    if (p.alvos[1]) { if (!(await esperar(1800, t))) return; mostrar(p.alvos[1]); }
+    await Promise.all([fala, acao]);
+    if (t !== token) return;
+    if (!(await esperar(700, t))) return;
+    if (i + 1 < lista.length) executar(i + 1); else encerrar();
+  }
+  function iniciar(l, pref, limpar) {
+    if (rodando) return;
+    lista = Array.isArray(l) ? l : GT_PASSOS;
+    prefixo = typeof pref === 'string' ? pref : 'gestao-';
+    aoEncerrar = typeof limpar === 'function' ? limpar : null;
+    rodando = true;
+    telaAntes = location.hash;
+    btn.hidden = true;
+    card.classList.add('ativo');
+    requestAnimationFrame(acompanhar);
+    executar(0);
+  }
+  function encerrar() {
+    token++;
+    timers.forEach(clearTimeout); timers = [];
+    if (audio) { audio.onerror = audio.onended = null; audio.pause(); audio = null; }
+    rodando = false; alvoSel = null; boca(false);
+    if (aoEncerrar) { aoEncerrar(); aoEncerrar = null; }
+    foco.style.display = 'none';
+    card.classList.remove('ativo', 'em-cima');
+    texto.textContent = TEXTO_INICIAL;
+    if (telaAntes && location.hash !== telaAntes) location.hash = telaAntes;
+    btn.hidden = false;
+    btn.focus();
+  }
+  btn.addEventListener('click', iniciar);
+  $g('#gt-parar').addEventListener('click', encerrar);
+  $g('#gt-prox').addEventListener('click', () => { if (passo + 1 < lista.length) executar(passo + 1); else encerrar(); });
+  $g('#gt-ant').addEventListener('click', () => { if (passo > 0) executar(passo - 1); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rodando) encerrar(); });
+
+  // Botão "Ver como funciona" dentro do cartão "Novo entregador" (a tela é redesenhada, então recoloca sempre)
+  setInterval(() => {
+    const h2 = document.querySelector('form[data-form="entregador"] h2');
+    if (!h2 || h2.querySelector('.gt-ver')) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'gt-ver'; b.textContent = '👆 Ver como funciona';
+    b.addEventListener('click', () => iniciar(GT_DEMO_ENT, 'entregador-', limparDemo));
+    h2.appendChild(b);
+  }, 400);
+  window.GT_PASSOS = GT_PASSOS; // para conferir/gerar o roteiro de voz
+  window.GT_DEMO_ENT = GT_DEMO_ENT;
 })();
 </script>
 </body>

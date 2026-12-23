@@ -107,3 +107,32 @@ CREATE TABLE IF NOT EXISTS cardapio_dia (
   enviados INTEGER NOT NULL DEFAULT 0,
   enviado_em TEXT NOT NULL DEFAULT ''
 );
+
+-- Entregadores (motoboys). Cada um entra no app com o WhatsApp e um código de 6 números,
+-- gerado pela gestão. O código fica guardado só como hash (ninguém consegue ler depois).
+CREATE TABLE IF NOT EXISTS entregadores (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome TEXT NOT NULL,
+  telefone TEXT NOT NULL,
+  codigo_hash TEXT NOT NULL,
+  ativo INTEGER NOT NULL DEFAULT 1,
+  criado_em TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS entregadores_telefone ON entregadores(telefone);
+
+-- Qual entregador levou cada pedido, quando saiu e quando foi entregue
+CREATE TABLE IF NOT EXISTS entregas (
+  pedido_id INTEGER PRIMARY KEY REFERENCES pedidos(id),
+  entregador_id INTEGER NOT NULL REFERENCES entregadores(id),
+  enviado_em TEXT NOT NULL,
+  entregue_em TEXT NOT NULL DEFAULT '',
+  nao_recebeu INTEGER NOT NULL DEFAULT 0      -- 1 = o entregador avisou que não recebeu o valor
+);
+CREATE INDEX IF NOT EXISTS entregas_entregador ON entregas(entregador_id);
+
+-- Tentativas erradas de entrar no app do entregador (freio contra quem tenta adivinhar o código)
+CREATE TABLE IF NOT EXISTS falhas_acesso (
+  chave TEXT NOT NULL,
+  criado_em TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS falhas_acesso_chave ON falhas_acesso(chave, criado_em);

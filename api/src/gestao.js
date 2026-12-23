@@ -15,6 +15,13 @@
 //   POST  /gestao/pagamentos        -> recebi (quita os almoços mais antigos primeiro)
 //   POST  /gestao/lembretes         -> registra um lembrete enviado
 //   PUT   /gestao/cardapio-dia      -> o que acabou hoje e quantos receberam o cardápio
+//   POST  /gestao/entregadores      -> cadastra entregador (devolve o código de acesso UMA vez)
+//   PATCH /gestao/entregadores/<id> -> ativa/desativa ou gera código novo
+//
+// App do entregador (WhatsApp + código de 6 números no cabeçalho "Authorization: Entregador <base64>"):
+//   POST  /entregador/entrar               -> confere o acesso
+//   GET   /entregador/pedidos              -> as entregas dele de hoje
+//   POST  /entregador/pedidos/<id>/entregue -> marca entregue (e, se ele cobrou, registra o pagamento)
 //
 // Dinheiro sempre em centavos. Horário de Recife (UTC-3, sem horário de verão).
 
@@ -23,7 +30,7 @@ const FORMAS_NA_HORA = ['pix', 'cartao', 'dinheiro'];
 const FORMAS = FORMAS_NA_HORA.concat(['fiado', 'empresa']);
 const CANAIS = ['site', 'telefone', 'whatsapp', 'balcao'];
 const RECEBER = ['entrega', 'retirada', 'local'];
-const STATUS = ['novo', 'montando', 'pronto', 'saiu'];
+const STATUS = ['novo', 'montando', 'pronto', 'saiu', 'entregue'];
 const TONS = ['amigavel', 'prazo', 'ultimo'];
 
 export function agoraLocal(ms = Date.now()) {
@@ -209,13 +216,15 @@ async function dados(env, json) {
   const agora = agoraLocal();
   const desde = somaDias(agora.data, -8);
   const desdeHist = somaDias(agora.data, -120);
-  const [clientes, empresas, pedidos, pagamentos, lembretes, cardapio] = await env.DB.batch([
+  const [clientes, empresas, pedidos, pagamentos, lembretes, cardapio, entregadores, entregas] = await env.DB.batch([
     env.DB.prepare('SELECT * FROM clientes ORDER BY nome'),
     env.DB.prepare('SELECT * FROM empresas ORDER BY nome'),
     env.DB.prepare('SELECT id, data, num, criado_em, cliente_id, nome, telefone, itens, canal, receber, endereco, pagamento, valor, pago, status, confirmar, aviso FROM pedidos WHERE cancelado = 0 AND (data >= ? OR pago < valor) ORDER BY criado_em').bind(desde),
     env.DB.prepare('SELECT * FROM pagamentos WHERE data >= ? ORDER BY criado_em').bind(desdeHist),
     env.DB.prepare('SELECT * FROM lembretes WHERE data >= ? ORDER BY criado_em').bind(desdeHist),
-    env.DB.prepare('SELECT * FROM cardapio_dia WHERE data = ?').bind(agora.data)
+    env.DB.prepare('SELECT * FROM cardapio_dia WHERE data = ?').bind(agora.data),
+    env.DB.prepare('SELECT id, nome, telefone, ativo, criado_em FROM entregadores ORDER BY ativo DESC, nome'),
+    env.DB.prepare('SELECT e.* FROM entregas e JOIN pedidos p ON p.id = e.pedido_id WHERE p.data >= ?').bind(desde)
   ]);
   const card = cardapio.results[0];
   return json({
@@ -225,6 +234,8 @@ async function dados(env, json) {
     pedidos: pedidos.results.map((p) => { let itens = {}; try { itens = JSON.parse(p.itens); } catch { /* pedido antigo sem itens */ } return Object.assign({}, p, { itens }); }),
     pagamentos: pagamentos.results,
     lembretes: lembretes.results,
+    entregadores: entregadores.results,
+    entregas: entregas.results,
     cardapio: card ? { acabou: JSON.parse(card.acabou || '[]'), enviados: card.enviados, enviado_em: card.enviado_em } : { acabou: [], enviados: 0, enviado_em: '' }
   });
 }
@@ -386,9 +397,132 @@ async function mudarPedido(request, env, json, id) {
     if (d.cancelado && atual.pago > 0) return json({ erro: 'Esse pedido já teve pagamento registrado. Não dá para cancelar.' }, 400);
     mud.cancelado = d.cancelado ? 1 : 0;
   }
+  const ops = [];
+  const agora = agoraLocal();
+  if (d.entregador_id !== undefined) {
+    // Enviar ao entregador: o pedido sai e aparece no app dele
+    const ent = await env.DB.prepare('SELECT id FROM entregadores WHERE id = ? AND ativo = 1').bind(Number(d.entregador_id)).first();
+    if (!ent) return json({ erro: 'Escolha um entregador ativo.' }, 400);
+    if (atual.receber !== 'entrega') return json({ erro: 'Esse pedido não é para entrega.' }, 400);
+    mud.status = 'saiu';
+    ops.push(env.DB.prepare('INSERT INTO entregas (pedido_id, entregador_id, enviado_em) VALUES (?, ?, ?) ' +
+      "ON CONFLICT(pedido_id) DO UPDATE SET entregador_id = excluded.entregador_id, enviado_em = excluded.enviado_em, entregue_em = ''").bind(id, ent.id, agora.carimbo));
+  }
+  if (mud.status === 'entregue') ops.push(env.DB.prepare("UPDATE entregas SET entregue_em = ? WHERE pedido_id = ? AND entregue_em = ''").bind(agora.carimbo, id));
   const chaves = Object.keys(mud);
-  if (chaves.length) await env.DB.prepare('UPDATE pedidos SET ' + chaves.map((k) => k + ' = ?').join(', ') + ' WHERE id = ?').bind(...chaves.map((k) => mud[k]), id).run();
+  if (chaves.length) ops.unshift(env.DB.prepare('UPDATE pedidos SET ' + chaves.map((k) => k + ' = ?').join(', ') + ' WHERE id = ?').bind(...chaves.map((k) => mud[k]), id));
+  if (ops.length) await env.DB.batch(ops);
   return json({ ok: true });
+}
+
+/* ===================== ENTREGADORES ===================== */
+
+// Código de 6 números, sorteado pelo servidor
+function novoCodigo() {
+  const n = new Uint32Array(1);
+  crypto.getRandomValues(n);
+  return String(n[0] % 1000000).padStart(6, '0');
+}
+async function hashCodigo(codigo, sal) {
+  const s = sal || Array.from(crypto.getRandomValues(new Uint8Array(8))).map((x) => x.toString(16).padStart(2, '0')).join('');
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s + ':' + codigo));
+  return s + ':' + Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+async function criarEntregador(request, env, json) {
+  const { dados: d, erro } = await lerJSON(request);
+  if (erro) return json({ erro }, 400);
+  const nome = texto(d.nome, 60), telefone = telefoneLimpo(d.telefone);
+  if (!nome) return json({ erro: 'Digite o nome do entregador.' }, 400);
+  if (!telefone) return json({ erro: 'Digite o WhatsApp com DDD.' }, 400);
+  if (await env.DB.prepare('SELECT id FROM entregadores WHERE telefone = ?').bind(telefone).first()) return json({ erro: 'Já existe um entregador com esse WhatsApp.' }, 400);
+  const codigo = novoCodigo();
+  const r = await env.DB.prepare('INSERT INTO entregadores (nome, telefone, codigo_hash, criado_em) VALUES (?, ?, ?, ?)')
+    .bind(nome, telefone, await hashCodigo(codigo), agoraLocal().carimbo).run();
+  return json({ ok: true, id: r.meta.last_row_id, codigo });
+}
+
+async function mudarEntregador(request, env, json, id) {
+  const atual = await env.DB.prepare('SELECT id FROM entregadores WHERE id = ?').bind(id).first();
+  if (!atual) return json({ erro: 'Entregador não encontrado.' }, 404);
+  const { dados: d, erro } = await lerJSON(request);
+  if (erro) return json({ erro }, 400);
+  let codigo = null;
+  if (d.ativo !== undefined) await env.DB.prepare('UPDATE entregadores SET ativo = ? WHERE id = ?').bind(d.ativo ? 1 : 0, id).run();
+  if (d.novoCodigo) {
+    codigo = novoCodigo();
+    await env.DB.prepare('UPDATE entregadores SET codigo_hash = ? WHERE id = ?').bind(await hashCodigo(codigo), id).run();
+  }
+  return json(codigo ? { ok: true, codigo } : { ok: true });
+}
+
+// Confere o acesso do entregador. Depois de 8 erros em 15 minutos, bloqueia aquele WhatsApp por um tempo.
+async function acessoEntregador(request, env, json) {
+  const cab = request.headers.get('Authorization') || '';
+  if (!cab.startsWith('Entregador ')) return { resposta: json({ erro: 'Entre com seu WhatsApp e código.' }, 401) };
+  let tel = '', codigo = '';
+  try { [tel, codigo] = atob(cab.slice(11)).split(':'); } catch { /* cabeçalho estragado */ }
+  tel = telefoneLimpo(tel); codigo = soDigitos(codigo);
+  if (!tel || codigo.length !== 6) return { resposta: json({ erro: 'WhatsApp ou código incorretos.' }, 401) };
+  const chave = 'entregador:' + tel;
+  const limite = agoraLocal(Date.now() - 15 * 60 * 1000).carimbo;
+  const falhas = await env.DB.prepare('SELECT COUNT(*) AS n FROM falhas_acesso WHERE chave = ? AND criado_em >= ?').bind(chave, limite).first();
+  if (falhas.n >= 8) return { resposta: json({ erro: 'Muitas tentativas erradas. Espere 15 minutos ou peça um código novo ao restaurante.' }, 429) };
+  const ent = await env.DB.prepare('SELECT * FROM entregadores WHERE telefone = ? AND ativo = 1').bind(tel).first();
+  const ok = ent && (await hashCodigo(codigo, ent.codigo_hash.split(':')[0])) === ent.codigo_hash;
+  if (!ok) {
+    await env.DB.prepare('INSERT INTO falhas_acesso (chave, criado_em) VALUES (?, ?)').bind(chave, agoraLocal().carimbo).run();
+    return { resposta: json({ erro: 'WhatsApp ou código incorretos.' }, 401) };
+  }
+  return { ent };
+}
+
+async function pedidosDoEntregador(env, json, ent) {
+  const hoje = agoraLocal().data;
+  const r = await env.DB.prepare(
+    'SELECT p.id, p.num, p.nome, p.telefone, p.itens, p.endereco, p.pagamento, p.valor, p.pago, p.status, e.enviado_em, e.entregue_em, e.nao_recebeu ' +
+    'FROM entregas e JOIN pedidos p ON p.id = e.pedido_id ' +
+    "WHERE e.entregador_id = ? AND p.cancelado = 0 AND (p.data = ? OR e.entregue_em = '') ORDER BY e.enviado_em").bind(ent.id, hoje).all();
+  return json({
+    entregador: { nome: ent.nome },
+    pedidos: r.results.map((p) => { let itens = {}; try { itens = JSON.parse(p.itens); } catch { /* sem itens */ } return Object.assign({}, p, { itens }); })
+  });
+}
+
+async function marcarEntregue(request, env, json, ent, id) {
+  const p = await env.DB.prepare('SELECT p.*, e.entregue_em FROM pedidos p JOIN entregas e ON e.pedido_id = p.id WHERE p.id = ? AND e.entregador_id = ?').bind(id, ent.id).first();
+  if (!p) return json({ erro: 'Essa entrega não é sua.' }, 404);
+  if (p.status === 'entregue') return json({ ok: true });
+  const { dados: d } = await lerJSON(request);
+  const agora = agoraLocal();
+  const ops = [
+    env.DB.prepare("UPDATE pedidos SET status = 'entregue' WHERE id = ?").bind(id),
+    env.DB.prepare('UPDATE entregas SET entregue_em = ? WHERE pedido_id = ?').bind(agora.carimbo, id)
+  ];
+  // Se ele cobrou na entrega, o dinheiro entra no caixa da gestão.
+  // Se avisou que não recebeu, a gestão é avisada para mandar o lembrete ao cliente.
+  const falta = p.valor - p.pago;
+  if (falta > 0 && FORMAS_NA_HORA.includes(p.pagamento)) {
+    if (d && d.recebi) {
+      ops.push(env.DB.prepare('UPDATE pedidos SET pago = valor WHERE id = ?').bind(id));
+      ops.push(env.DB.prepare('INSERT INTO pagamentos (conta, valor, forma, data, criado_em) VALUES (?, ?, ?, ?, ?)').bind('pedido:' + id, falta, p.pagamento, agora.data, agora.carimbo));
+    } else {
+      ops.push(env.DB.prepare('UPDATE entregas SET nao_recebeu = 1 WHERE pedido_id = ?').bind(id));
+    }
+  }
+  await env.DB.batch(ops);
+  return json({ ok: true });
+}
+
+async function rotasEntregador(request, env, pathname, json) {
+  const { ent, resposta } = await acessoEntregador(request, env, json);
+  if (resposta) return resposta;
+  const metodo = request.method;
+  if (pathname === '/entregador/entrar' && metodo === 'POST') return json({ ok: true, nome: ent.nome });
+  if (pathname === '/entregador/pedidos' && metodo === 'GET') return pedidosDoEntregador(env, json, ent);
+  const m = /^\/entregador\/pedidos\/(\d+)\/entregue$/.exec(pathname);
+  if (m && metodo === 'POST') return marcarEntregue(request, env, json, ent, Number(m[1]));
+  return json({ erro: 'Não encontrado.' }, 404);
 }
 
 // Pedidos em aberto de uma conta, do mais antigo ao mais novo
@@ -431,7 +565,7 @@ async function registrarPagamento(request, env, json) {
 async function registrarLembrete(request, env, json) {
   const { dados: d, erro } = await lerJSON(request);
   if (erro) return json({ erro }, 400);
-  if (!/^(cliente|empresa):\d+$/.test(d.conta || '')) return json({ erro: 'Conta inválida.' }, 400);
+  if (!/^(cliente|empresa|pedido):\d+$/.test(d.conta || '')) return json({ erro: 'Conta inválida.' }, 400);
   if (!TONS.includes(d.tom)) return json({ erro: 'Tom inválido.' }, 400);
   const agora = agoraLocal();
   await env.DB.prepare('INSERT INTO lembretes (conta, tom, data, criado_em) VALUES (?, ?, ?, ?)').bind(d.conta, d.tom, agora.data, agora.carimbo).run();
@@ -458,6 +592,7 @@ export async function rotasGestao(request, env, pathname, json, exigirAdmin) {
   const metodo = request.method;
   if (pathname === '/pedidos' && metodo === 'POST') return pedidoDoSite(request, env, json);
   if (pathname === '/cardapio-dia' && metodo === 'GET') return cardapioDoDia(env, json);
+  if (pathname.startsWith('/entregador/')) return rotasEntregador(request, env, pathname, json);
   if (!pathname.startsWith('/gestao/')) return null;
 
   const bloqueio = await exigirAdmin(request, env);
@@ -474,5 +609,7 @@ export async function rotasGestao(request, env, pathname, json, exigirAdmin) {
   if (pathname === '/gestao/pagamentos' && metodo === 'POST') return registrarPagamento(request, env, json);
   if (pathname === '/gestao/lembretes' && metodo === 'POST') return registrarLembrete(request, env, json);
   if (pathname === '/gestao/cardapio-dia' && metodo === 'PUT') return salvarCardapioDia(request, env, json);
+  if (pathname === '/gestao/entregadores' && metodo === 'POST') return criarEntregador(request, env, json);
+  if (comId('entregadores') && metodo === 'PATCH') return mudarEntregador(request, env, json, comId('entregadores'));
   return json({ erro: 'Não encontrado.' }, 404);
 }
