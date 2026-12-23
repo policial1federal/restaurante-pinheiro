@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pinheiro Entregas</title>
+<meta name="description" content="App de entregas do Restaurante Pinheiro (uso exclusivo dos entregadores).">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pinheiro Entregas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#111;--card:#1c1c1c;--card2:#262626;--linha:#333;--ouro:#F5B800;--txt:#f5f5f5;--sub:#aaa;--verde:#3ecf8e;--verm:#ff6b6b;--zap:#25d366;--waze:#33ccff}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{background:var(--bg);color:var(--txt);font-family:Poppins,system-ui,sans-serif;font-size:15px}
+  body{min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .topo{position:sticky;top:0;z-index:5;background:rgba(17,17,17,.96);backdrop-filter:blur(6px);display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--linha)}
+  .marca{font-family:'Kaushan Script',cursive;color:var(--ouro);font-size:24px;line-height:1}
+  .marca small{display:block;font-family:Poppins;font-size:11px;color:var(--sub);letter-spacing:.5px}
+  .topo .eu{margin-left:auto;text-align:right;font-size:12px;color:var(--sub)}
+  .topo .eu b{display:block;color:var(--txt);font-size:14px}
+  main{padding:14px 14px 100px;max-width:560px;margin:0 auto}
+  .btn{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none;color:#111;background:var(--ouro);min-height:50px}
+  .btn.sec{background:var(--card2);color:var(--txt);border:1px solid var(--linha)}
+  .btn:disabled{opacity:.5}
+  .login{display:flex;flex-direction:column;gap:14px;margin-top:8vh}
+  .login h1{font-size:22px}.login p{color:var(--sub);font-size:14px;line-height:1.5}
+  label{font-size:13px;color:var(--sub);display:block;margin-bottom:5px}
+  input{width:100%;background:var(--card2);border:1px solid var(--linha);color:var(--txt);border-radius:12px;padding:14px;font:inherit;font-size:18px}
+  input:focus{outline:2px solid var(--ouro);border-color:transparent}
+  .erro{background:#4a1616;color:#ffb4b4;border-radius:12px;padding:10px 12px;font-size:14px}
+  .resumo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+  .kpi{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:12px}
+  .kpi span{font-size:12px;color:var(--sub)}.kpi b{display:block;font-size:22px}
+  h2{font-size:15px;margin:18px 0 10px;color:var(--sub);font-weight:500;display:flex;justify-content:space-between}
+  .ent{background:var(--card);border:1px solid var(--linha);border-left:5px solid var(--ouro);border-radius:16px;padding:14px;margin-bottom:12px}
+  .ent.nova{animation:chega 1.6s}
+  @keyframes chega{0%{box-shadow:0 0 0 4px var(--ouro)}100%{box-shadow:0 0 0 0 transparent}}
+  .ent .h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .ent .h b{font-size:17px}.ent .h span{color:var(--sub);font-size:13px}
+  .end{margin-top:6px;font-size:15px;line-height:1.4}
+  .itens{color:var(--sub);font-size:13px;margin-top:4px}
+  .cobrar{margin-top:10px;border-radius:12px;padding:10px 12px;font-weight:600}
+  .cobrar.sim{background:#3a2a10;color:#ffcf8a}.cobrar.nao{background:#0f3b2c;color:#8df0c2}
+  .acoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px}
+  .acoes a{border-radius:12px;padding:11px 4px;text-align:center;font-weight:600;font-size:13px;text-decoration:none}
+  .a-waze{background:var(--waze);color:#062a36}.a-maps{background:#e8f0fe;color:#174ea6}.a-zap{background:var(--zap);color:#05300f}
+  .feito{margin-top:10px;width:100%}
+  .vazio{text-align:center;color:var(--sub);padding:36px 12px;background:var(--card);border-radius:16px;line-height:1.6}
+  .vazio .e{font-size:40px}
+  .entregue{opacity:.65;border-left-color:var(--verde)}
+  .rodape{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(17,17,17,.96);border-top:1px solid var(--linha);display:flex;gap:8px;justify-content:center;font-size:12px;color:var(--sub);align-items:center}
+  .rodape button{background:none;border:0;color:var(--sub);text-decoration:underline;font:inherit;cursor:pointer}
+  .ponto{width:8px;height:8px;border-radius:50%;background:var(--verde);display:inline-block}
+  .ponto.off{background:var(--verm)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+  .modal .caixa{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:10px}
+  .modal h3{font-size:18px}.modal p{color:var(--sub);font-size:14px}
+  .instalar{background:var(--card2);border:1px dashed var(--ouro);border-radius:14px;padding:12px;margin-bottom:14px;font-size:13px;display:flex;gap:10px;align-items:center}
+  .instalar.ok-av{border-style:solid;border-color:#2e7d5b}
+  .instalar .btn{min-height:40px;padding:8px 12px;font-size:13px;flex:none}
+  .toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#f5f5f5;color:#111;padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;z-index:30;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast" class="toast" hidden></div>
+<script>
+/* =====================================================================
+   APP DO ENTREGADOR – Restaurante Pinheiro
+   Instala no celular (botão "Instalar" ou "Adicionar à tela inicial").
+   Entra com o WhatsApp e o código de 6 números que o restaurante passa.
+   Mostra só as entregas deste entregador; atualiza sozinho a cada 15 s.
+   ===================================================================== */
+const MODO_SIMULACAO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
+  (() => { try { return sessionStorage.getItem('pinheiro-simulacao') === '1'; } catch (e) { return false; } })();
+const API_URL = MODO_SIMULACAO ? 'http://127.0.0.1:8787' : 'https://restaurante-pinheiro-api.marcony-123456.workers.dev';
+const CHAVE = MODO_SIMULACAO ? 'pinheiro-entregador-sim' : 'pinheiro-entregador';
+const ATUALIZA_MS = MODO_SIMULACAO ? 4000 : 15000;
+const FORMAS = { pix: 'Pix', dinheiro: 'Dinheiro', cartao: 'Cartão', fiado: 'Fiado', empresa: 'Conta da empresa' };
+
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const R = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const soDig = (v) => String(v || '').replace(/\D/g, '');
+const formataTel = (v) => { const d = soDig(v).slice(0, 11); return d.length > 10 ? d.replace(/(\d{2})(\d{5})(\d{0,4})/, '($1) $2-$3') : d.replace(/(\d{2})(\d{4})(\d{0,4})/, '($1) $2-$3'); };
+
+let acesso = null;             // { tel, codigo } guardado neste celular
+try { acesso = JSON.parse(localStorage.getItem(CHAVE) || 'null'); } catch (e) { acesso = null; }
+const S = { nome: '', pedidos: [], conhecidos: null, online: true, erroLogin: '', ocupado: false };
+let avisoInstalar = null;
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => (el.hidden = true), 3500); }
+const cabecalho = (a) => ({ Authorization: 'Entregador ' + btoa(soDig(a.tel) + ':' + soDig(a.codigo)) });
+
+async function api(metodo, caminho, corpo, a) {
+  const headers = cabecalho(a || acesso);
+  if (corpo) headers['Content-Type'] = 'application/json';
+  let r;
+  try { r = await fetch(API_URL + caminho, { method: metodo, headers, body: corpo ? JSON.stringify(corpo) : undefined, cache: 'no-store' }); }
+  catch (e) { S.online = false; throw new Error('Sem internet. Tentando de novo…'); }
+  S.online = true;
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401 && !a) { sair('Seu acesso mudou. Entre de novo com o código novo.'); throw new Error('Entre de novo.'); }
+  if (!r.ok) throw new Error(d.erro || 'Não deu certo. Tente de novo.');
+  return d;
+}
+
+/* ---------- Aviso de entrega nova: vibra, toca e notifica ---------- */
+function bip() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25].forEach((t) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination); g.gain.setValueAtTime(0.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.22); });
+  } catch (e) { /* sem som */ }
+}
+function avisarNovas(novas) {
+  if (!novas.length) return;
+  if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+  bip();
+  const txt = novas.length === 1 ? 'Nova entrega: #' + novas[0].num + ' · ' + novas[0].nome : novas.length + ' entregas novas';
+  toast(txt);
+  try {
+    if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker && navigator.serviceWorker.controller)
+      navigator.serviceWorker.ready.then((reg) => reg.showNotification('Pinheiro Entregas', { body: txt, icon: 'icone-192.png', tag: 'entrega', renotify: true }));
+  } catch (e) { /* sem notificação */ }
+}
+
+/* ---------- Notificação de verdade (chega com o app fechado e o celular bloqueado) ---------- */
+const temPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const ehIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const instalado = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+function chaveBytes(b64) {
+  const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+// Inscreve este celular e guarda a inscrição na API. "testar" manda um aviso de teste logo em seguida.
+async function ligarAvisos(testar) {
+  if (!temPush) throw new Error(ehIphone && !instalado ? "No iPhone, primeiro adicione o app à Tela de Início (Compartilhar > Adicionar à Tela de Início) e abra por lá." : "Este celular não aceita avisos.");
+  if (Notification.permission === "default") await Notification.requestPermission();
+  if (Notification.permission !== "granted") throw new Error("Os avisos estão bloqueados. Libere nas configurações do celular: Notificações > Pinheiro Entregas.");
+  // Uma inscrição por vez: duas ao mesmo tempo criariam dois endereços e um deles não receberia nada
+  if (!inscrevendo) inscrevendo = inscrever().finally(() => { inscrevendo = null; });
+  await inscrevendo;
+  S.avisosOk = true;
+  if (testar) {
+    const t = await api("POST", "/entregador/avisos/teste");
+    toast(t.ok ? "Avisos ligados! Vai chegar uma notificação de teste." : "Avisos ligados, mas o teste não saiu. Tente de novo.");
+  }
+}
+let inscrevendo = null;
+async function inscrever() {
+  const reg = await navigator.serviceWorker.ready;
+  const d = await api("POST", "/entregador/entrar");
+  if (!d.chaveAvisos) throw new Error("O restaurante ainda não ligou os avisos.");
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chaveBytes(d.chaveAvisos) });
+  await api("POST", "/entregador/avisos", sub.toJSON());
+}
+
+async function carregar() {
+  const d = await api('GET', '/entregador/pedidos');
+  S.nome = d.entregador.nome;
+  const ids = d.pedidos.filter((p) => p.status === 'saiu').map((p) => p.id);
+  const novas = S.conhecidos ? d.pedidos.filter((p) => p.status === 'saiu' && !S.conhecidos.has(p.id)) : [];
+  S.conhecidos = new Set(ids.concat(S.conhecidos ? [...S.conhecidos] : []));
+  S.pedidos = d.pedidos;
+  S.novas = new Set(novas.map((p) => p.id));
+  avisarNovas(novas);
+}
+
+/* ---------- Telas ---------- */
+function telaLogin() {
+  return '<header class="topo"><div class="marca">Pinheiro<small>ENTREGAS</small></div></header><main><form class="login" id="f-login">' +
+    '<h1>Olá, entregador!</h1><p>Entre com o seu WhatsApp e o código de 6 números que o restaurante te passou.</p>' +
+    '<div><label for="l-tel">Seu WhatsApp</label><input id="l-tel" inputmode="tel" autocomplete="tel" placeholder="(81) 99999-9999"></div>' +
+    '<div><label for="l-cod">Código</label><input id="l-cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="letter-spacing:6px"></div>' +
+    (S.erroLogin ? '<div class="erro" role="alert">' + esc(S.erroLogin) + '</div>' : '') +
+    '<button class="btn" type="submit"' + (S.ocupado ? ' disabled' : '') + '>' + (S.ocupado ? 'Entrando…' : 'Entrar') + '</button></form></main>';
+}
+function cartao(p) {
+  const i = p.itens || {};
+  const falta = p.valor - p.pago;
+  const aPrazo = p.pagamento === 'fiado' || p.pagamento === 'empresa';
+  const cobrar = !aPrazo && falta > 0;
+  const end = p.endereco + ', Recife - PE';
+  const tel = soDig(p.telefone);
+  const pedido = (i.qtd || 1) + 'x ' + (i.tamanho || 'Marmita') + ((i.misturas || []).length ? ' · ' + i.misturas.join(', ') : '') + ((i.extras || []).length ? ' + ' + i.extras.map((x) => x.qtd + 'x ' + x.nome).join(', ') : '');
+  if (p.status === 'entregue') return '<div class="ent entregue"><div class="h"><b>#' + p.num + ' · ' + esc(p.nome) + '</b><span>✅ ' + esc(String(p.entregue_em).slice(11, 16)) + '</span></div><div class="itens">' + esc(p.endereco) + '</div>' +
+    (p.nao_recebeu && falta > 0 ? '<div class="cobrar sim" style="background:#4a1616;color:#ffb4b4">⚠ Não recebido · ' + R(falta) + ' · restaurante avisado</div>' : '') + '</div>';
+  return '<article class="ent' + (S.novas && S.novas.has(p.id) ? ' nova' : '') + '"><div class="h"><b>#' + p.num + ' · ' + esc(p.nome) + '</b><span>saiu ' + esc(String(p.enviado_em).slice(11, 16)) + '</span></div>' +
+    '<div class="end">📍 ' + esc(p.endereco || 'Endereço não informado – ligue para o cliente') + '</div>' +
+    '<div class="itens">' + esc(pedido) + (i.obs ? ' · Obs.: ' + esc(i.obs) : '') + '</div>' +
+    (cobrar ? '<div class="cobrar sim">💵 Cobrar ' + R(falta) + ' · ' + FORMAS[p.pagamento] + '</div>' : '<div class="cobrar nao">✅ ' + (aPrazo ? 'Não cobrar · ' + FORMAS[p.pagamento] : 'Já pago') + '</div>') +
+    '<div class="acoes"><a class="a-waze" href="https://waze.com/ul?q=' + encodeURIComponent(end) + '&navigate=yes" target="_blank" rel="noopener">Waze</a>' +
+    '<a class="a-maps" href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(end) + '" target="_blank" rel="noopener">Maps</a>' +
+    (tel ? '<a class="a-zap" href="https://wa.me/55' + tel + '?text=' + encodeURIComponent('Oi, ' + p.nome.split(' ')[0] + '! Sou o entregador do Restaurante Pinheiro, estou chegando com seu almoço.') + '" target="_blank" rel="noopener">WhatsApp</a>' : '<a class="a-zap" style="opacity:.4" aria-disabled="true">Sem tel.</a>') + '</div>' +
+    '<button class="btn feito" data-entregue="' + p.id + '">✔ Entreguei</button></article>';
+}
+function blocoAvisos() {
+  if (ehIphone && !instalado && !temPush) return '<div class="instalar"><span>🔔 Para receber avisos no iPhone: toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois abra o app por lá.</span></div>';
+  if (!temPush) return "";
+  if (S.ligando) return '<div class="instalar" role="status"><span>⏳ Ligando os avisos… Pode levar alguns segundos. Não feche o app.</span></div>';
+  if (Notification.permission === "denied") return '<div class="instalar"><span>🔕 Os avisos estão bloqueados. Libere em Configurações > Notificações do celular.</span></div>';
+  if (Notification.permission === "granted" && S.avisosOk) return '<div class="instalar ok-av"><span>🔔 Avisos ligados. Chega notificação mesmo com o celular bloqueado.</span><button class="btn sec" id="b-teste">Testar</button></div>';
+  return '<div class="instalar"><span>🔔 Ligue os avisos para saber na hora quando chegar entrega nova, mesmo com o celular bloqueado.</span><button class="btn" id="b-notif">Ativar avisos</button></div>';
+}
+function telaEntregas() {
+  const rua = S.pedidos.filter((p) => p.status === 'saiu');
+  const feitas = S.pedidos.filter((p) => p.status === 'entregue');
+  return '<header class="topo"><div class="marca">Pinheiro<small>ENTREGAS</small></div><div class="eu"><b>' + esc(S.nome) + '</b><span class="ponto' + (S.online ? '' : ' off') + '"></span> ' + (S.online ? 'conectado' : 'sem internet') + '</div></header><main>' +
+    (avisoInstalar ? '<div class="instalar"><span>Instale o app para abrir direto da tela do celular.</span><button class="btn" id="b-instalar">Instalar</button></div>' : '') +
+    blocoAvisos() +
+    '<div class="resumo"><div class="kpi"><span>Para entregar</span><b>' + rua.length + '</b></div><div class="kpi"><span>Entregues hoje</span><b>' + feitas.length + '</b></div></div>' +
+    '<h2>Para entregar</h2>' + (rua.length ? rua.map(cartao).join('') : '<div class="vazio"><div class="e">🛵</div>Nenhuma entrega com você agora.<br>Quando o restaurante enviar, aparece aqui e o celular vibra.</div>') +
+    (feitas.length ? '<h2>Entregues hoje</h2>' + feitas.slice().reverse().map(cartao).join('') : '') +
+    '</main><div class="rodape"><span>Atualiza sozinho</span>·<button id="b-atualizar">Atualizar agora</button>·<button id="b-sair">Sair</button></div>';
+}
+function render() { $('#app').innerHTML = acesso && S.nome ? telaEntregas() : telaLogin(); }
+
+/* ---------- Confirmar entrega ---------- */
+function abrirConfirmacao(id) {
+  const p = S.pedidos.find((x) => x.id === id);
+  const falta = p.valor - p.pago;
+  const cobrar = !(p.pagamento === 'fiado' || p.pagamento === 'empresa') && falta > 0;
+  $('#modal').innerHTML = '<div class="modal" data-fora><div class="caixa" role="dialog" aria-modal="true" aria-label="Confirmar entrega"><h3>Entregou o pedido #' + p.num + '?</h3>' +
+    (cobrar ? '<p>Este pedido era para cobrar <b>' + R(falta) + '</b> em <b>' + FORMAS[p.pagamento] + '</b>.</p><button class="btn" data-fim="sim">Entreguei e recebi ' + R(falta) + '</button><button class="btn sec" data-fim="nao" style="border-color:var(--verm);color:#ffb4b4">Não recebi o valor</button><p style="font-size:12px">Se não recebeu, o restaurante é avisado e cobra o cliente pelo WhatsApp.</p>'
+      : '<p>' + esc(p.nome) + ' · ' + esc(p.endereco) + '</p><button class="btn" data-fim="nao">Sim, entreguei</button>') +
+    '<button class="btn sec" data-fim="voltar">Voltar</button></div></div>';
+  $('#modal').dataset.id = id;
+}
+async function concluir(tipo) {
+  const id = Number($('#modal').dataset.id);
+  $('#modal').innerHTML = '';
+  if (tipo === 'voltar') return;
+  try { await api('POST', '/entregador/pedidos/' + id + '/entregue', { recebi: tipo === 'sim' }); toast(tipo === 'sim' ? 'Entrega e pagamento registrados.' : 'Entrega registrada. O restaurante foi avisado do valor em aberto.'); await carregar(); }
+  catch (e) { toast(e.message); }
+  render();
+}
+
+function sair(msg) { acesso = null; S.nome = ''; S.conhecidos = null; try { localStorage.removeItem(CHAVE); } catch (e) {} S.erroLogin = msg || ''; render(); }
+
+/* ---------- Eventos ---------- */
+document.addEventListener('submit', async (ev) => {
+  if (ev.target.id !== 'f-login') return;
+  ev.preventDefault();
+  const a = { tel: soDig($('#l-tel').value), codigo: soDig($('#l-cod').value) };
+  if (a.tel.length < 10) { S.erroLogin = 'Digite seu WhatsApp com DDD.'; return render(); }
+  if (a.codigo.length !== 6) { S.erroLogin = 'O código tem 6 números.'; return render(); }
+  S.ocupado = true; S.erroLogin = ''; render();
+  try {
+    await api('POST', '/entregador/entrar', null, a);
+    acesso = a; try { localStorage.setItem(CHAVE, JSON.stringify(a)); } catch (e) { /* vale só agora */ }
+    await carregar();
+    if (temPush && Notification.permission === 'granted') ligarAvisos(false).then(render).catch(() => {});
+  } catch (e) { S.erroLogin = e.message; }
+  S.ocupado = false; render();
+});
+document.addEventListener('input', (ev) => { if (ev.target.id === 'l-tel') ev.target.value = formataTel(ev.target.value); });
+document.addEventListener('click', async (ev) => {
+  const t = ev.target;
+  if (t.closest('[data-entregue]')) return abrirConfirmacao(Number(t.closest('[data-entregue]').dataset.entregue));
+  if (t.dataset.fim) return concluir(t.dataset.fim);
+  if (t.hasAttribute && t.hasAttribute('data-fora')) return concluir('voltar');
+  if (t.id === 'b-sair') return sair('');
+  if (t.id === 'b-atualizar') { try { await carregar(); toast('Atualizado.'); } catch (e) { toast(e.message); } return render(); }
+  if (t.id === 'b-notif' || t.id === 'b-teste') {
+    if (S.ligando) return;
+    S.ligando = true; render(); // a primeira vez demora: mostra que está ligando
+    try { await ligarAvisos(true); } catch (e) { toast(e.message); }
+    S.ligando = false; return render();
+  }
+  if (t.id === 'b-instalar' && avisoInstalar) { avisoInstalar.prompt(); avisoInstalar = null; return render(); }
+});
+
+// Instalação (Android/Chrome mostra o botão; no iPhone: Compartilhar > Adicionar à Tela de Início)
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); avisoInstalar = e; render(); });
+if ('serviceWorker' in navigator && !MODO_SIMULACAO) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// Atualiza sozinho
+setInterval(async () => {
+  if (!acesso || !S.nome || $('#modal').innerHTML) return;
+  try { await carregar(); } catch (e) { /* sem internet: tenta de novo */ }
+  render();
+}, ATUALIZA_MS);
+
+(async function iniciar() {
+  render();
+  if (!acesso) return;
+  try { await carregar(); } catch (e) { if (!S.nome) S.erroLogin = e.message; }
+  render();
+  if (S.nome && temPush && Notification.permission === 'granted') ligarAvisos(false).then(render).catch(() => {});
+})();
+</script>
+</body>
+</html>

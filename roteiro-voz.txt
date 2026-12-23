@@ -50,3 +50,48 @@ Pronto! Aqui está o resumo do pedido, com o total. Se precisar mudar alguma coi
 
 tour-14.mp3
 Por fim, toque em Enviar pedido pelo WhatsApp, e o pedido chega prontinho para a gente. Bom apetite!
+
+
+=====================================================================
+TOUR DA GESTÃO (botão "Como usar a Gestão", no gestao.html)
+Salve cada fala na pasta "audio" com o nome indicado. Sem o arquivo, a Pinheira fala só com o texto.
+=====================================================================
+
+gestao-1.mp3
+Oi! Eu sou a Pinheira, e vou te mostrar a Gestão do restaurante. Aqui na lateral fica o menu. Cada item abre uma tela, e vamos passar por todas.
+
+gestao-2.mp3
+No Painel você vê o resumo do dia: o que foi vendido, o que já entrou no caixa e o que ainda falta receber.
+
+gestao-3.mp3
+Em A receber ficam os fiados: quem levou o almoço e ainda não pagou, do mais atrasado ao mais recente. Quando a pessoa pagar, é só registrar aqui.
+
+gestao-4.mp3
+Em Clientes ficam todos os seus clientes. Cada um é reconhecido pelo WhatsApp ou pelo CPF, e quem pede pelo site entra aqui sozinho.
+
+gestao-5.mp3
+Em Empresas você cadastra as empresas que pagam o almoço dos funcionários. Cada funcionário fica ligado à empresa pelo CPF.
+
+gestao-6.mp3
+Em Lembretes, a mensagem de cobrança sai pronta, com o valor e os almoços. O WhatsApp abre, e você só confere e toca em Enviar.
+
+gestao-7.mp3
+No Cardápio do dia, toque num item para marcar que ele acabou, e ele some do site na hora. Aqui também sai pronta a mensagem do cardápio para mandar aos clientes.
+
+gestao-8.mp3
+Em Anotar pedido você registra os pedidos que chegam por telefone, pelo WhatsApp ou no balcão.
+
+gestao-9.mp3
+Na Cozinha aparecem os pedidos de hoje. Os do site chegam sozinhos. Quando a marmita ficar pronta, toque em Marmita pronta, e o pedido de entrega vai direto para o entregador.
+
+gestao-10.mp3
+Em Entregadores você cadastra a sua equipe. Cada entregador usa o app no celular dele, com o WhatsApp e um código de seis números.
+
+gestao-11.mp3
+Aqui em cima você troca entre o Modo gestão e Editar o site, onde muda o cardápio, os preços e o horário que aparecem no site.
+
+gestao-12.mp3
+E em Ver o site você abre o site do restaurante do jeito que o cliente vê.
+
+gestao-13.mp3
+Quando terminar, toque em Sair. Pronto! Agora você já sabe usar a Gestão. Se tiver dúvida, toque de novo em Como usar a Gestão.
